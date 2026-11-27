@@ -1,0 +1,1981 @@
+{
+  "players": [
+    {
+      "attributes": {
+        "GK反应": 27,
+        "GK大脚开球": 27,
+        "GK手控球": 28,
+        "GK扑救": 25,
+        "GK防守站位": 28,
+        "人盯人": 100,
+        "任意球": 115,
+        "传中": 118,
+        "体力": 124,
+        "侵略性": 121,
+        "冷静": 123,
+        "凌空抽射": 111,
+        "加速": 118,
+        "反应": 115,
+        "头球": 96,
+        "射术": 115,
+        "射门力量": 123,
+        "平衡": 118,
+        "弧线": 121,
+        "弹跳": 103,
+        "强壮": 107,
+        "战术意识": 114,
+        "抢断": 107,
+        "控球": 119,
+        "灵活": 118,
+        "盘带": 118,
+        "短传": 121,
+        "站位": 116,
+        "罚点球": 104,
+        "视野": 120,
+        "远射": 122,
+        "速度": 114,
+        "铲断": 90,
+        "长传": 123
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Warriors of Glory",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Blacktown City",
+          "year": "1979 - 1979"
+        },
+        {
+          "loan": false,
+          "team": "Newcastle KB United",
+          "year": "1978 - 1979"
+        },
+        {
+          "loan": false,
+          "team": "Bangor City FC",
+          "year": "1977 - 1978"
+        },
+        {
+          "loan": false,
+          "team": "Melbourne Victory",
+          "year": "1976 - 1977"
+        },
+        {
+          "loan": false,
+          "team": "Waterford FC",
+          "year": "1975 - 1976"
+        },
+        {
+          "loan": false,
+          "team": "Preston North End",
+          "year": "1973 - 1975"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "1956 - 1973"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Sir Bobby Charlton（Warriors of Glory），出生于1937年10月11日，现年89岁，是一名英格兰职业足球运动员，司职攻击型中场，效力于 Warriors of Glory 俱乐部（联赛：World League）。他的总评(OVR)为121，花式技巧为★★★★☆。他左右脚均衡（逆足 5）。其身高173厘米，体重72公斤，体型普通，身披 9 号球衣。  他的主要能力值包括：体力 127、冷静 126、长传 126、射门力量 126、远射 125、侵略性 124。",
+      "fetched_at": "2026-11-27T01:55:25.285245+00:00",
+      "height_cm": 173,
+      "id": "aavgooagl",
+      "left_foot": 5,
+      "name": "Sir Bobby Charlton",
+      "ovr": 121,
+      "position": "攻击型中场",
+      "preferred_foot": "left",
+      "profile": {
+        "age": "89",
+        "birthdate": "11.10.1937",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "England",
+        "number": "9",
+        "reputation": "Legendary",
+        "skill_level": "4",
+        "workrate_att": "high",
+        "workrate_def": "mid"
+      },
+      "right_foot": 5,
+      "salary": 31,
+      "season": "Warriors of Glory",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidaavgooagl",
+      "trait_details": [
+        {
+          "effect": "大幅减少奔跑（E）时的体力消耗。以此来减少体力值下降带来的其他能力值削弱。",
+          "id": "55",
+          "name": "坚持不懈"
+        },
+        {
+          "effect": "(经理人专用) 善于1对1突破",
+          "id": "42",
+          "name": "盘带大师"
+        },
+        {
+          "effect": "善于外脚背射门/传球",
+          "id": "25",
+          "name": "外脚背传射"
+        },
+        {
+          "effect": "(经理人专用) 成为球队核心，利用传球疏导球队进攻",
+          "id": "18",
+          "name": "中场指挥官"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用远射",
+          "id": "16",
+          "name": "偏好远射"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用长传",
+          "id": "15",
+          "name": "偏好长传"
+        },
+        {
+          "effect": "善于搓射",
+          "id": "13",
+          "name": "善于搓射"
+        }
+      ],
+      "traits": [
+        "坚持不懈",
+        "盘带大师",
+        "外脚背传射",
+        "中场指挥官",
+        "偏好远射",
+        "偏好长传",
+        "善于搓射"
+      ],
+      "weak_foot": 5,
+      "weight_kg": 72
+    },
+    {
+      "attributes": {
+        "GK反应": 16,
+        "GK大脚开球": 16,
+        "GK手控球": 19,
+        "GK扑救": 18,
+        "GK防守站位": 18,
+        "人盯人": 95,
+        "任意球": 110,
+        "传中": 117,
+        "体力": 120,
+        "侵略性": 116,
+        "冷静": 117,
+        "凌空抽射": 108,
+        "加速": 114,
+        "反应": 113,
+        "头球": 95,
+        "射术": 114,
+        "射门力量": 116,
+        "平衡": 113,
+        "弧线": 116,
+        "弹跳": 104,
+        "强壮": 105,
+        "战术意识": 103,
+        "抢断": 102,
+        "控球": 115,
+        "灵活": 116,
+        "盘带": 117,
+        "短传": 118,
+        "站位": 114,
+        "罚点球": 107,
+        "视野": 118,
+        "远射": 117,
+        "速度": 112,
+        "铲断": 84,
+        "长传": 115
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Football Association Champions",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Blacktown City",
+          "year": "1979 - 1979"
+        },
+        {
+          "loan": false,
+          "team": "Newcastle KB United",
+          "year": "1978 - 1979"
+        },
+        {
+          "loan": false,
+          "team": "Bangor City FC",
+          "year": "1977 - 1978"
+        },
+        {
+          "loan": false,
+          "team": "Melbourne Victory",
+          "year": "1976 - 1977"
+        },
+        {
+          "loan": false,
+          "team": "Waterford FC",
+          "year": "1975 - 1976"
+        },
+        {
+          "loan": false,
+          "team": "Preston North End",
+          "year": "1973 - 1975"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "1956 - 1973"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Sir Bobby Charlton（Football Association Champions），出生于1937年10月11日，现年89岁，是一名英格兰职业足球运动员，司职左边锋，效力于 Football Association Champions 俱乐部（联赛：World League）。他的总评(OVR)为118，花式技巧为★★★★☆。他左右脚均衡（逆足 5）。其身高173厘米，体重72公斤，体型普通，身披 11 号球衣。  他的主要能力值包括：体力 123、短传 121、视野 121、冷静 120、传中 120、盘带 120。",
+      "fetched_at": "2026-11-27T05:25:03.455965+00:00",
+      "height_cm": 173,
+      "id": "aavydrwrb",
+      "left_foot": 5,
+      "name": "Sir Bobby Charlton",
+      "ovr": 118,
+      "position": "左边锋",
+      "preferred_foot": "left",
+      "profile": {
+        "age": "89",
+        "birthdate": "11.10.1937",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "England",
+        "number": "11",
+        "reputation": "Legendary",
+        "skill_level": "4",
+        "workrate_att": "high",
+        "workrate_def": "mid"
+      },
+      "right_foot": 5,
+      "salary": 30,
+      "season": "Football Association Champions",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidaavydrwrb",
+      "trait_details": [
+        {
+          "effect": "大幅减少奔跑（E）时的体力消耗。以此来减少体力值下降带来的其他能力值削弱。",
+          "id": "55",
+          "name": "坚持不懈"
+        },
+        {
+          "effect": "(经理人专用) 善于1对1突破",
+          "id": "42",
+          "name": "盘带大师"
+        },
+        {
+          "effect": "善于外脚背射门/传球",
+          "id": "25",
+          "name": "外脚背传射"
+        },
+        {
+          "effect": "(经理人专用) 成为球队核心，利用传球疏导球队进攻",
+          "id": "18",
+          "name": "中场指挥官"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用远射",
+          "id": "16",
+          "name": "偏好远射"
+        },
+        {
+          "effect": "善于搓射",
+          "id": "13",
+          "name": "善于搓射"
+        }
+      ],
+      "traits": [
+        "坚持不懈",
+        "盘带大师",
+        "外脚背传射",
+        "中场指挥官",
+        "偏好远射",
+        "善于搓射"
+      ],
+      "weak_foot": 5,
+      "weight_kg": 72
+    },
+    {
+      "attributes": {
+        "GK反应": 25,
+        "GK大脚开球": 26,
+        "GK手控球": 25,
+        "GK扑救": 27,
+        "GK防守站位": 28,
+        "人盯人": 67,
+        "任意球": 121,
+        "传中": 105,
+        "体力": 121,
+        "侵略性": 121,
+        "冷静": 124,
+        "凌空抽射": 124,
+        "加速": 116,
+        "反应": 119,
+        "头球": 122,
+        "射术": 126,
+        "射门力量": 127,
+        "平衡": 123,
+        "弧线": 116,
+        "弹跳": 118,
+        "强壮": 119,
+        "战术意识": 67,
+        "抢断": 85,
+        "控球": 121,
+        "灵活": 119,
+        "盘带": 124,
+        "短传": 107,
+        "站位": 124,
+        "罚点球": 122,
+        "视野": 110,
+        "远射": 123,
+        "速度": 117,
+        "铲断": 68,
+        "长传": 106
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Untouchable Champions",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Milano FC",
+          "year": "2020 - 2023"
+        },
+        {
+          "loan": false,
+          "team": "LA Galaxy",
+          "year": "2018 - 2020"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2016 - 2018"
+        },
+        {
+          "loan": false,
+          "team": "Paris Saint-Germain",
+          "year": "2012 - 2016"
+        },
+        {
+          "loan": false,
+          "team": "Milano FC",
+          "year": "2011 - 2012"
+        },
+        {
+          "loan": false,
+          "team": "FC Barcelona",
+          "year": "2009 - 2011"
+        },
+        {
+          "loan": true,
+          "team": "Milano FC",
+          "year": "2010 - 2011"
+        },
+        {
+          "loan": false,
+          "team": "Lombardia FC",
+          "year": "2006 - 2009"
+        },
+        {
+          "loan": false,
+          "team": "Juventus FC",
+          "year": "2004 - 2006"
+        },
+        {
+          "loan": false,
+          "team": "Ajax",
+          "year": "2001 - 2004"
+        },
+        {
+          "loan": false,
+          "team": "Malmö FF",
+          "year": "1999 - 2001"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Zlatan Ibrahimović（Untouchable Champions），出生于1981年10月3日，现年45岁，是一名瑞典职业足球运动员，司职前锋，效力于 Untouchable Champions 俱乐部（联赛：World League）。他的总评(OVR)为124，花式技巧为★★★★★。他左右脚均衡（逆足 5）。其身高192厘米，体重84公斤，体型普通，身披 8 号球衣。  他的主要能力值包括：射门力量 130、射术 129、冷静 127、盘带 127、站位 127、凌空抽射 127。",
+      "fetched_at": "2026-11-27T01:43:26.046472+00:00",
+      "height_cm": 192,
+      "id": "bmmyonjlv",
+      "left_foot": 5,
+      "name": "Zlatan Ibrahimović",
+      "ovr": 124,
+      "position": "前锋",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "45",
+        "birthdate": "3.10.1981",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "Sweden",
+        "number": "8",
+        "reputation": "Legendary",
+        "skill_level": "5",
+        "workrate_att": "mid",
+        "workrate_def": "low"
+      },
+      "right_foot": 5,
+      "salary": 34,
+      "season": "Untouchable Champions",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidbmmyonjlv",
+      "trait_details": [
+        {
+          "effect": "增加新的杂耍终结者的凌空抽射动作。面对传中球或者高空球时，比起常规球员，更高效率发动凌空射门。",
+          "id": "50",
+          "name": "灵巧致胜"
+        },
+        {
+          "effect": "(经理人专用) 善于1对1突破",
+          "id": "42",
+          "name": "盘带大师"
+        },
+        {
+          "effect": "(经理人专用) 偏好吊射",
+          "id": "41",
+          "name": "偏好吊射"
+        },
+        {
+          "effect": "善于头球",
+          "id": "22",
+          "name": "善于头球"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用远射",
+          "id": "16",
+          "name": "偏好远射"
+        },
+        {
+          "effect": "擅长花式动作",
+          "id": "14",
+          "name": "花式大师"
+        }
+      ],
+      "traits": [
+        "灵巧致胜",
+        "盘带大师",
+        "偏好吊射",
+        "善于头球",
+        "偏好远射",
+        "花式大师"
+      ],
+      "weak_foot": 5,
+      "weight_kg": 84
+    },
+    {
+      "attributes": {
+        "GK反应": 21,
+        "GK大脚开球": 22,
+        "GK手控球": 21,
+        "GK扑救": 21,
+        "GK防守站位": 23,
+        "人盯人": 101,
+        "任意球": 123,
+        "传中": 127,
+        "体力": 126,
+        "侵略性": 123,
+        "冷静": 120,
+        "凌空抽射": 121,
+        "加速": 115,
+        "反应": 123,
+        "头球": 102,
+        "射术": 118,
+        "射门力量": 124,
+        "平衡": 116,
+        "弧线": 126,
+        "弹跳": 102,
+        "强壮": 104,
+        "战术意识": 103,
+        "抢断": 112,
+        "控球": 123,
+        "灵活": 117,
+        "盘带": 117,
+        "短传": 124,
+        "站位": 123,
+        "罚点球": 120,
+        "视野": 129,
+        "远射": 123,
+        "速度": 116,
+        "铲断": 105,
+        "长传": 126
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Manchester United",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2020"
+        },
+        {
+          "loan": false,
+          "team": "Sporting CP",
+          "year": "2017 - 2020"
+        },
+        {
+          "loan": false,
+          "team": "Sampdoria",
+          "year": "2016 - 2017"
+        },
+        {
+          "loan": false,
+          "team": "Udinese Calcio",
+          "year": "2013 - 2016"
+        },
+        {
+          "loan": false,
+          "team": "Novara",
+          "year": "2012 - 2013"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Bruno Miguel Borges Fernandes（Team Of The Season 2026），出生于1994年9月8日，现年32岁，是一名葡萄牙职业足球运动员，司职攻击型中场，效力于 Manchester United 俱乐部（联赛：England Premier League）。他的总评(OVR)为125，花式技巧为★★★★☆。他左右脚均衡（逆足 5）。其身高179厘米，体重69公斤，体型瘦弱，身披 8 号球衣。  他的主要能力值包括：视野 132、传中 130、弧线 129、长传 129、体力 129、短传 127。",
+      "fetched_at": "2026-11-27T05:25:59.423536+00:00",
+      "height_cm": 179,
+      "id": "dydmdwqzl",
+      "left_foot": 5,
+      "name": "Bruno Miguel Borges Fernandes",
+      "ovr": 125,
+      "position": "攻击型中场",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "32",
+        "birthdate": "8.9.1994",
+        "bodytype_name": "瘦小",
+        "league_name": "England Premier League",
+        "nation_name": "Portugal",
+        "number": "8",
+        "reputation": "World Class",
+        "skill_level": "4",
+        "workrate_att": "mid",
+        "workrate_def": "mid"
+      },
+      "right_foot": 5,
+      "salary": 33,
+      "season": "Team Of The Season 2026",
+      "source_url": "https://cn.fifaaddict.com/fo4db/piddydmdwqzl",
+      "trait_details": [
+        {
+          "effect": "发动快速低平旋转长传，精准连线前插队友。",
+          "id": "59",
+          "name": "精准输送"
+        },
+        {
+          "effect": "传球精准",
+          "id": "27",
+          "name": "传球大师"
+        },
+        {
+          "effect": "善于外脚背射门/传球",
+          "id": "25",
+          "name": "外脚背传射"
+        },
+        {
+          "effect": "(经理人专用) 成为球队核心，利用传球疏导球队进攻",
+          "id": "18",
+          "name": "中场指挥官"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用长传",
+          "id": "15",
+          "name": "偏好长传"
+        },
+        {
+          "effect": "善于搓射",
+          "id": "13",
+          "name": "善于搓射"
+        },
+        {
+          "effect": "善于领导球队",
+          "id": "10",
+          "name": "领导力"
+        }
+      ],
+      "traits": [
+        "精准输送",
+        "传球大师",
+        "外脚背传射",
+        "中场指挥官",
+        "偏好长传",
+        "善于搓射",
+        "领导力"
+      ],
+      "weak_foot": 5,
+      "weight_kg": 69
+    },
+    {
+      "attributes": {
+        "GK反应": 21,
+        "GK大脚开球": 23,
+        "GK手控球": 20,
+        "GK扑救": 22,
+        "GK防守站位": 20,
+        "人盯人": 113,
+        "任意球": 116,
+        "传中": 116,
+        "体力": 120,
+        "侵略性": 121,
+        "冷静": 115,
+        "凌空抽射": 105,
+        "加速": 110,
+        "反应": 111,
+        "头球": 117,
+        "射术": 107,
+        "射门力量": 121,
+        "平衡": 119,
+        "弧线": 119,
+        "弹跳": 107,
+        "强壮": 112,
+        "战术意识": 115,
+        "抢断": 116,
+        "控球": 116,
+        "灵活": 111,
+        "盘带": 117,
+        "短传": 118,
+        "站位": 114,
+        "罚点球": 103,
+        "视野": 117,
+        "远射": 118,
+        "速度": 112,
+        "铲断": 115,
+        "长传": 121
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Winning Streak",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Chicago Fire Football Club",
+          "year": "2017 - 2019"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2015 - 2017"
+        },
+        {
+          "loan": false,
+          "team": "FC Bayern München",
+          "year": "2002 - 2015"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Bastian Schweinsteiger（Winning Streak），出生于1984年8月1日，现年42岁，是一名德国职业足球运动员，司职中场，效力于 Winning Streak 俱乐部（联赛：World League）。他的总评(OVR)为119，花式技巧为★★★☆☆。他的惯用脚是右脚，逆足能力为 3。其身高183厘米，体重79公斤，体型普通，身披 31 号球衣。  他的主要能力值包括：侵略性 124、长传 124、射门力量 124、体力 123、平衡 122、弧线 122。",
+      "fetched_at": "2026-11-27T05:26:21.131260+00:00",
+      "height_cm": 183,
+      "id": "gzozypzdz",
+      "left_foot": 3,
+      "name": "Bastian Schweinsteiger",
+      "ovr": 119,
+      "position": "中场",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "42",
+        "birthdate": "1.8.1984",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "Germany",
+        "number": "31",
+        "reputation": "World Class",
+        "skill_level": "3",
+        "workrate_att": "high",
+        "workrate_def": "high"
+      },
+      "right_foot": 5,
+      "salary": 30,
+      "season": "Winning Streak",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidgzozypzdz",
+      "trait_details": [
+        {
+          "effect": "传球精准",
+          "id": "27",
+          "name": "传球大师"
+        },
+        {
+          "effect": "(经理人专用) 成为球队核心，利用传球疏导球队进攻",
+          "id": "18",
+          "name": "中场指挥官"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用远射",
+          "id": "16",
+          "name": "偏好远射"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用长传",
+          "id": "15",
+          "name": "偏好长传"
+        }
+      ],
+      "traits": [
+        "传球大师",
+        "中场指挥官",
+        "偏好远射",
+        "偏好长传"
+      ],
+      "weak_foot": null,
+      "weight_kg": 79
+    },
+    {
+      "attributes": {
+        "GK反应": 107,
+        "GK大脚开球": 98,
+        "GK手控球": 107,
+        "GK扑救": 109,
+        "GK防守站位": 108,
+        "人盯人": 30,
+        "任意球": 32,
+        "传中": 32,
+        "体力": 66,
+        "侵略性": 51,
+        "冷静": 84,
+        "凌空抽射": 20,
+        "加速": 69,
+        "反应": 102,
+        "头球": 36,
+        "射术": 33,
+        "射门力量": 46,
+        "平衡": 90,
+        "弧线": 38,
+        "弹跳": 96,
+        "强壮": 89,
+        "战术意识": 35,
+        "抢断": 30,
+        "控球": 52,
+        "灵活": 82,
+        "盘带": 39,
+        "短传": 61,
+        "站位": 34,
+        "罚点球": 35,
+        "视野": 74,
+        "远射": 32,
+        "速度": 60,
+        "铲断": 30,
+        "长传": 70
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Century Club",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2005 - 2011"
+        },
+        {
+          "loan": false,
+          "team": "Fulham",
+          "year": "2001 - 2005"
+        },
+        {
+          "loan": false,
+          "team": "Juventus FC",
+          "year": "1999 - 2001"
+        },
+        {
+          "loan": false,
+          "team": "Ajax",
+          "year": "1990 - 1999"
+        },
+        {
+          "loan": false,
+          "team": "VV Noordwijk",
+          "year": "1989 - 1990"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Edwin van der Sar（Century Club），出生于1970年10月29日，现年56岁，是一名荷兰职业足球运动员，司职守门员，效力于 Century Club 俱乐部（联赛：World League）。他的总评(OVR)为109，花式技巧为★☆☆☆☆。他的惯用脚是右脚，逆足能力为 3。其身高197厘米，体重83公斤，体型瘦弱，身披 1 号球衣。  他的主要能力值包括：GK扑救球 112、GK防守站位 111、GK手控球 110、GK反应 110、反应 105、GK大脚开球 101。",
+      "fetched_at": "2026-11-27T06:42:46.992271+00:00",
+      "height_cm": 197,
+      "id": "moglpndb",
+      "left_foot": 3,
+      "name": "Edwin van der Sar",
+      "ovr": 109,
+      "position": "守门员",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "56",
+        "birthdate": "29.10.1970",
+        "bodytype_name": "瘦小",
+        "league_name": "World League",
+        "nation_name": "Holland",
+        "number": "1",
+        "reputation": "World Class",
+        "skill_level": "1",
+        "workrate_att": "mid",
+        "workrate_def": "mid"
+      },
+      "right_foot": 5,
+      "salary": 22,
+      "season": "Century Club",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidmoglpndb",
+      "trait_details": [
+        {
+          "effect": "防守传中时习惯出击防守",
+          "id": "49",
+          "name": "门将激进式传中防守"
+        },
+        {
+          "effect": "冷静处理单刀球",
+          "id": "23",
+          "name": "门将面对单刀时沉着冷静"
+        },
+        {
+          "effect": "门将善于大力手抛球",
+          "id": "21",
+          "name": "门将大力手抛球"
+        }
+      ],
+      "traits": [
+        "门将激进式传中防守",
+        "门将面对单刀时沉着冷静",
+        "门将大力手抛球"
+      ],
+      "weak_foot": null,
+      "weight_kg": 83
+    },
+    {
+      "attributes": {
+        "GK反应": 17,
+        "GK大脚开球": 18,
+        "GK手控球": 18,
+        "GK扑救": 16,
+        "GK防守站位": 13,
+        "人盯人": 111,
+        "任意球": 95,
+        "传中": 115,
+        "体力": 110,
+        "侵略性": 108,
+        "冷静": 109,
+        "凌空抽射": 89,
+        "加速": 112,
+        "反应": 108,
+        "头球": 110,
+        "射术": 80,
+        "射门力量": 104,
+        "平衡": 112,
+        "弧线": 111,
+        "弹跳": 108,
+        "强壮": 110,
+        "战术意识": 109,
+        "抢断": 112,
+        "控球": 108,
+        "灵活": 105,
+        "盘带": 108,
+        "短传": 111,
+        "站位": 109,
+        "罚点球": 81,
+        "视野": 109,
+        "远射": 91,
+        "速度": 113,
+        "铲断": 108,
+        "长传": 106
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Manchester United",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2014"
+        },
+        {
+          "loan": false,
+          "team": "Southampton",
+          "year": "2011 - 2014"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Luke Shaw（Legend of Europa），出生于1995年7月12日，现年31岁，是一名英格兰职业足球运动员，司职左后卫，效力于 Manchester United 俱乐部（联赛：England Premier League）。他的总评(OVR)为113，花式技巧为★★★☆☆。他的惯用脚是左脚，逆足能力为 2。其身高181厘米，体重75公斤，体型强壮，身披 23 号球衣。  他的主要能力值包括：传中 118、速度 116、加速 115、平衡 115、抢断 115、弧线 114。",
+      "fetched_at": "2026-11-27T06:12:51.381549+00:00",
+      "height_cm": 181,
+      "id": "pkdqmqbkp",
+      "left_foot": 5,
+      "name": "Luke Shaw",
+      "ovr": 113,
+      "position": "左后卫",
+      "preferred_foot": "left",
+      "profile": {
+        "age": "31",
+        "birthdate": "12.7.1995",
+        "bodytype_name": "健硕",
+        "league_name": "England Premier League",
+        "nation_name": "England",
+        "number": "23",
+        "reputation": "Top Class",
+        "skill_level": "3",
+        "workrate_att": "mid",
+        "workrate_def": "mid"
+      },
+      "right_foot": 2,
+      "salary": 26,
+      "season": "Legend of Europa",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidpkdqmqbkp",
+      "trait_details": [
+        {
+          "effect": "(经理人专用) 成为球队核心，利用传球疏导球队进攻",
+          "id": "18",
+          "name": "中场指挥官"
+        },
+        {
+          "effect": "(经理人专用) 频繁地送出直塞",
+          "id": "12",
+          "name": "偏好直塞"
+        }
+      ],
+      "traits": [
+        "中场指挥官",
+        "偏好直塞"
+      ],
+      "weak_foot": null,
+      "weight_kg": 75
+    },
+    {
+      "attributes": {
+        "GK反应": 17,
+        "GK大脚开球": 17,
+        "GK手控球": 15,
+        "GK扑救": 18,
+        "GK防守站位": 14,
+        "人盯人": 74,
+        "任意球": 111,
+        "传中": 120,
+        "体力": 122,
+        "侵略性": 112,
+        "冷静": 117,
+        "凌空抽射": 115,
+        "加速": 122,
+        "反应": 116,
+        "头球": 105,
+        "射术": 120,
+        "射门力量": 117,
+        "平衡": 120,
+        "弧线": 121,
+        "弹跳": 108,
+        "强壮": 112,
+        "战术意识": 68,
+        "抢断": 73,
+        "控球": 116,
+        "灵活": 121,
+        "盘带": 120,
+        "短传": 112,
+        "站位": 118,
+        "罚点球": 114,
+        "视野": 118,
+        "远射": 111,
+        "速度": 120,
+        "铲断": 72,
+        "长传": 105
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Manchester United",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2025"
+        },
+        {
+          "loan": false,
+          "team": "Brentford",
+          "year": "2019 - 2025"
+        },
+        {
+          "loan": false,
+          "team": "ESTAC Troyes",
+          "year": "2018 - 2019"
+        },
+        {
+          "loan": false,
+          "team": "ESTAC Troyes II",
+          "year": "2016 - 2018"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Bryan Mbeumo（Team Of The Year 2026 Nominate），出生于1999年8月7日，现年27岁，是一名喀麦隆职业足球运动员，司职右边锋，效力于 Manchester United 俱乐部（联赛：England Premier League）。他的总评(OVR)为120，花式技巧为★★★★☆。他的惯用脚是左脚，逆足能力为 3。其身高171厘米，体重75公斤，体型强壮，身披 19 号球衣。  他的主要能力值包括：加速 125、体力 125、灵活 124、弧线 124、平衡 123、传中 123。",
+      "fetched_at": "2026-11-27T05:25:32.397641+00:00",
+      "height_cm": 171,
+      "id": "ronpgardl",
+      "left_foot": 5,
+      "name": "Bryan Mbeumo",
+      "ovr": 120,
+      "position": "右边锋",
+      "preferred_foot": "left",
+      "profile": {
+        "age": "27",
+        "birthdate": "7.8.1999",
+        "bodytype_name": "健硕",
+        "league_name": "England Premier League",
+        "nation_name": "Cameroon",
+        "number": "19",
+        "reputation": "Top Class",
+        "skill_level": "4",
+        "workrate_att": "mid",
+        "workrate_def": "mid"
+      },
+      "right_foot": 3,
+      "salary": 30,
+      "season": "Team Of The Year 2026 Nominate",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidronpgardl",
+      "trait_details": [
+        {
+          "effect": "(经理人专用) 善于1对1突破",
+          "id": "42",
+          "name": "盘带大师"
+        },
+        {
+          "effect": "(经理人专用) 成为球队核心，利用传球疏导球队进攻",
+          "id": "18",
+          "name": "中场指挥官"
+        },
+        {
+          "effect": "(经理人专用) 快速趟球突破",
+          "id": "17",
+          "name": "快速趟球突破"
+        },
+        {
+          "effect": "善于搓射",
+          "id": "13",
+          "name": "善于搓射"
+        },
+        {
+          "effect": "(经理人专用) 频繁地送出直塞",
+          "id": "12",
+          "name": "偏好直塞"
+        },
+        {
+          "effect": "不易受伤",
+          "id": "5",
+          "name": "不易受伤"
+        }
+      ],
+      "traits": [
+        "盘带大师",
+        "中场指挥官",
+        "快速趟球突破",
+        "善于搓射",
+        "偏好直塞",
+        "不易受伤"
+      ],
+      "weak_foot": null,
+      "weight_kg": 75
+    },
+    {
+      "attributes": {
+        "GK反应": 27,
+        "GK大脚开球": 24,
+        "GK手控球": 26,
+        "GK扑救": 27,
+        "GK防守站位": 29,
+        "人盯人": 120,
+        "任意球": 67,
+        "传中": 85,
+        "体力": 113,
+        "侵略性": 118,
+        "冷静": 112,
+        "凌空抽射": 92,
+        "加速": 114,
+        "反应": 115,
+        "头球": 120,
+        "射术": 90,
+        "射门力量": 97,
+        "平衡": 121,
+        "弧线": 95,
+        "弹跳": 118,
+        "强壮": 121,
+        "战术意识": 117,
+        "抢断": 117,
+        "控球": 111,
+        "灵活": 110,
+        "盘带": 97,
+        "短传": 110,
+        "站位": 97,
+        "罚点球": 85,
+        "视野": 98,
+        "远射": 73,
+        "速度": 120,
+        "铲断": 118,
+        "长传": 114
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Horse Year Legend: Leading the Charge",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Queens Park Rangers",
+          "year": "2014 - 2015"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2002 - 2014"
+        },
+        {
+          "loan": false,
+          "team": "Leeds United",
+          "year": "2000 - 2002"
+        },
+        {
+          "loan": false,
+          "team": "West Ham United",
+          "year": "1995 - 2000"
+        },
+        {
+          "loan": true,
+          "team": "AFC Bournemouth",
+          "year": "1996 - 1996"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Rio Ferdinand（Horse Year Legend: Leading the Charge），出生于1978年11月7日，现年48岁，是一名英格兰职业足球运动员，司职中后卫，效力于 Horse Year Legend: Leading the Charge 俱乐部（联赛：World League）。他的总评(OVR)为120，花式技巧为★★★☆☆。他的惯用脚是右脚，逆足能力为 3。其身高189厘米，体重87公斤，体型普通，身披 5 号球衣。  他的主要能力值包括：平衡 124、强壮 124、头球 123、人盯人 123、速度 123、侵略性 121。",
+      "fetched_at": "2026-11-27T06:31:36.183771+00:00",
+      "height_cm": 189,
+      "id": "vgmpyawpp",
+      "left_foot": 3,
+      "name": "Rio Ferdinand",
+      "ovr": 120,
+      "position": "中后卫",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "48",
+        "birthdate": "7.11.1978",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "England",
+        "number": "5",
+        "reputation": "World Class",
+        "skill_level": "3",
+        "workrate_att": "mid",
+        "workrate_def": "mid"
+      },
+      "right_foot": 5,
+      "salary": 31,
+      "season": "Horse Year Legend: Leading the Charge",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidvgmpyawpp",
+      "trait_details": [
+        {
+          "effect": "善于头球",
+          "id": "22",
+          "name": "善于头球"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用长传",
+          "id": "15",
+          "name": "偏好长传"
+        }
+      ],
+      "traits": [
+        "善于头球",
+        "偏好长传"
+      ],
+      "weak_foot": null,
+      "weight_kg": 87
+    },
+    {
+      "attributes": {
+        "GK反应": 22,
+        "GK大脚开球": 22,
+        "GK手控球": 24,
+        "GK扑救": 23,
+        "GK防守站位": 22,
+        "人盯人": 120,
+        "任意球": 99,
+        "传中": 99,
+        "体力": 123,
+        "侵略性": 126,
+        "冷静": 119,
+        "凌空抽射": 105,
+        "加速": 113,
+        "反应": 119,
+        "头球": 121,
+        "射术": 105,
+        "射门力量": 117,
+        "平衡": 122,
+        "弧线": 103,
+        "弹跳": 121,
+        "强壮": 120,
+        "战术意识": 125,
+        "抢断": 122,
+        "控球": 118,
+        "灵活": 111,
+        "盘带": 114,
+        "短传": 120,
+        "站位": 111,
+        "罚点球": 100,
+        "视野": 110,
+        "远射": 115,
+        "速度": 115,
+        "铲断": 125,
+        "长传": 123
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Inter Miami CF",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Inter Miami CF",
+          "year": "2026"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2022 - 2026"
+        },
+        {
+          "loan": false,
+          "team": "Real Madrid",
+          "year": "2015 - 2022"
+        },
+        {
+          "loan": true,
+          "team": "FC Porto",
+          "year": "2014 - 2015"
+        },
+        {
+          "loan": false,
+          "team": "Real Madrid",
+          "year": "2013 - 2014"
+        },
+        {
+          "loan": false,
+          "team": "Real Madrid C",
+          "year": "2013 - 2013"
+        },
+        {
+          "loan": true,
+          "team": "Real Madrid",
+          "year": "2013 - 2013"
+        },
+        {
+          "loan": false,
+          "team": "São Paulo",
+          "year": "2010 - 2013"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Carlos Henrique Venancio Casimiro（Spartan），出生于1992年2月23日，现年34岁，是一名巴西职业足球运动员，司职防守型中场，效力于 Inter Miami CF 俱乐部（联赛：England Premier League）。他的总评(OVR)为124，花式技巧为★★☆☆☆。他的惯用脚是右脚，逆足能力为 3。其身高185厘米，体重84公斤，体型普通，身披 14 号球衣。  他的主要能力值包括：侵略性 129、铲断 128、战术意识 128、长传 126、体力 126、平衡 125。",
+      "fetched_at": "2026-11-27T05:26:53.640531+00:00",
+      "height_cm": 185,
+      "id": "wnpkzmwvb",
+      "left_foot": 3,
+      "name": "Carlos Henrique Venancio Casimiro",
+      "ovr": 124,
+      "position": "防守型中场",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "34",
+        "birthdate": "23.2.1992",
+        "bodytype_name": "普通",
+        "league_name": "England Premier League",
+        "nation_name": "Brazil",
+        "number": "14",
+        "reputation": "Top Class",
+        "skill_level": "2",
+        "workrate_att": "mid",
+        "workrate_def": "high"
+      },
+      "right_foot": 5,
+      "salary": 32,
+      "season": "Spartan",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidwnpkzmwvb",
+      "trait_details": [
+        {
+          "effect": "球员会进行范围更大，更加具有侵略性的站立抢断动作",
+          "id": "53",
+          "name": "破坏者"
+        },
+        {
+          "effect": "落后时，更加积极",
+          "id": "28",
+          "name": "好胜心强"
+        },
+        {
+          "effect": "善于头球",
+          "id": "22",
+          "name": "善于头球"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用长传",
+          "id": "15",
+          "name": "偏好长传"
+        },
+        {
+          "effect": "(经理人专用) 偏好铲球",
+          "id": "7",
+          "name": "偏好铲断"
+        },
+        {
+          "effect": "不易受伤",
+          "id": "5",
+          "name": "不易受伤"
+        }
+      ],
+      "traits": [
+        "破坏者",
+        "好胜心强",
+        "善于头球",
+        "偏好长传",
+        "偏好铲断",
+        "不易受伤"
+      ],
+      "weak_foot": null,
+      "weight_kg": 84
+    },
+    {
+      "attributes": {
+        "GK反应": 19,
+        "GK大脚开球": 19,
+        "GK手控球": 21,
+        "GK扑救": 19,
+        "GK防守站位": 17,
+        "人盯人": 116,
+        "任意球": 80,
+        "传中": 103,
+        "体力": 117,
+        "侵略性": 116,
+        "冷静": 109,
+        "凌空抽射": 80,
+        "加速": 118,
+        "反应": 109,
+        "头球": 98,
+        "射术": 86,
+        "射门力量": 100,
+        "平衡": 115,
+        "弧线": 95,
+        "弹跳": 96,
+        "强壮": 105,
+        "战术意识": 119,
+        "抢断": 117,
+        "控球": 112,
+        "灵活": 112,
+        "盘带": 118,
+        "短传": 109,
+        "站位": 105,
+        "罚点球": 85,
+        "视野": 107,
+        "远射": 84,
+        "速度": 118,
+        "铲断": 120,
+        "长传": 99
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Aston Villa",
+      "club_career": [
+        {
+          "loan": true,
+          "team": "Aston Villa",
+          "year": "2026"
+        },
+        {
+          "loan": false,
+          "team": "West Ham United",
+          "year": "2024 - 2026"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2019 - 2024"
+        },
+        {
+          "loan": false,
+          "team": "Crystal Palace",
+          "year": "2016 - 2019"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Aaron Wan-Bissaka（25 Devoted Player），出生于1997年11月26日，现年29岁，是一名英格兰职业足球运动员，司职右后卫，效力于 Aston Villa 俱乐部（联赛：England Premier League）。他的总评(OVR)为117，花式技巧为★★★★☆。他的惯用脚是右脚，逆足能力为 2。其身高183厘米，体重72公斤，体型瘦弱，身披 29 号球衣。  他的主要能力值包括：铲断 123、战术意识 122、加速 121、盘带 121、速度 121、体力 120。",
+      "fetched_at": "2026-11-27T06:41:58.861146+00:00",
+      "height_cm": 183,
+      "id": "ymvogpjvw",
+      "left_foot": 2,
+      "name": "Aaron Wan-Bissaka",
+      "ovr": 117,
+      "position": "右后卫",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "29",
+        "birthdate": "26.11.1997",
+        "bodytype_name": "瘦小",
+        "league_name": "England Premier League",
+        "nation_name": "England",
+        "number": "29",
+        "reputation": "Famous Player",
+        "skill_level": "4",
+        "workrate_att": "mid",
+        "workrate_def": "high"
+      },
+      "right_foot": 5,
+      "salary": 28,
+      "season": "25 Devoted Player",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidymvogpjvw",
+      "trait_details": [
+        {
+          "effect": "丢失球权后的一段时间内，向本方回追时的速度加快",
+          "id": "54",
+          "name": "捍卫者"
+        },
+        {
+          "effect": "(经理人专用) 善于1对1突破",
+          "id": "42",
+          "name": "盘带大师"
+        },
+        {
+          "effect": "(经理人专用) 快速趟球突破",
+          "id": "17",
+          "name": "快速趟球突破"
+        },
+        {
+          "effect": "(经理人专用) 偏好铲球",
+          "id": "7",
+          "name": "偏好铲断"
+        }
+      ],
+      "traits": [
+        "捍卫者",
+        "盘带大师",
+        "快速趟球突破",
+        "偏好铲断"
+      ],
+      "weak_foot": null,
+      "weight_kg": 72
+    },
+    {
+      "attributes": {
+        "GK反应": 25,
+        "GK大脚开球": 22,
+        "GK手控球": 25,
+        "GK扑救": 24,
+        "GK防守站位": 24,
+        "人盯人": 120,
+        "任意球": 73,
+        "传中": 77,
+        "体力": 114,
+        "侵略性": 122,
+        "冷静": 114,
+        "凌空抽射": 94,
+        "加速": 111,
+        "反应": 111,
+        "头球": 123,
+        "射术": 90,
+        "射门力量": 102,
+        "平衡": 121,
+        "弧线": 90,
+        "弹跳": 121,
+        "强壮": 121,
+        "战术意识": 120,
+        "抢断": 121,
+        "控球": 103,
+        "灵活": 108,
+        "盘带": 93,
+        "短传": 104,
+        "站位": 107,
+        "罚点球": 82,
+        "视野": 94,
+        "远射": 81,
+        "速度": 114,
+        "铲断": 121,
+        "长传": 118
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Untouchable Champions",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Lombardia FC",
+          "year": "2014 - 2016"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2006 - 2014"
+        },
+        {
+          "loan": false,
+          "team": "Spartak Moscow",
+          "year": "2004 - 2006"
+        },
+        {
+          "loan": false,
+          "team": "Crvena Zvezda",
+          "year": "1999 - 2004"
+        },
+        {
+          "loan": true,
+          "team": "Spartak Moscow",
+          "year": "2000 - 2001"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Nemanja Vidić（Untouchable Champions），出生于1981年10月21日，现年45岁，是一名塞尔维亚职业足球运动员，司职中后卫，效力于 Untouchable Champions 俱乐部（联赛：World League）。他的总评(OVR)为121，花式技巧为★★☆☆☆。他的惯用脚是右脚，逆足能力为 3。其身高190厘米，体重84公斤，体型普通，身披 15 号球衣。  他的主要能力值包括：头球 126、侵略性 125、平衡 124、弹跳 124、铲断 124、抢断 124。",
+      "fetched_at": "2026-11-27T06:31:53.645649+00:00",
+      "height_cm": 190,
+      "id": "zllajnwqv",
+      "left_foot": 3,
+      "name": "Nemanja Vidić",
+      "ovr": 121,
+      "position": "中后卫",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "45",
+        "birthdate": "21.10.1981",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "Serbia",
+        "number": "15",
+        "reputation": "World Class",
+        "skill_level": "2",
+        "workrate_att": "mid",
+        "workrate_def": "high"
+      },
+      "right_foot": 5,
+      "salary": 31,
+      "season": "Untouchable Champions",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidzllajnwqv",
+      "trait_details": [
+        {
+          "effect": "通过合理身体接触提前占据空中球落点，提升头球争顶成功率。",
+          "id": "64",
+          "name": "空中堡垒"
+        },
+        {
+          "effect": "落后时，更加积极",
+          "id": "28",
+          "name": "好胜心强"
+        },
+        {
+          "effect": "善于头球",
+          "id": "22",
+          "name": "善于头球"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用长传",
+          "id": "15",
+          "name": "偏好长传"
+        },
+        {
+          "effect": "(经理人专用) 偏好铲球",
+          "id": "7",
+          "name": "偏好铲断"
+        }
+      ],
+      "traits": [
+        "空中堡垒",
+        "好胜心强",
+        "善于头球",
+        "偏好长传",
+        "偏好铲断"
+      ],
+      "weak_foot": null,
+      "weight_kg": 84
+    },
+    {
+      "attributes": {
+        "GK反应": 21,
+        "GK大脚开球": 22,
+        "GK手控球": 20,
+        "GK扑救": 23,
+        "GK防守站位": 20,
+        "人盯人": 67,
+        "任意球": 107,
+        "传中": 113,
+        "体力": 117,
+        "侵略性": 116,
+        "冷静": 113,
+        "凌空抽射": 117,
+        "加速": 117,
+        "反应": 116,
+        "头球": 105,
+        "射术": 120,
+        "射门力量": 119,
+        "平衡": 120,
+        "弧线": 117,
+        "弹跳": 104,
+        "强壮": 113,
+        "战术意识": 63,
+        "抢断": 79,
+        "控球": 115,
+        "灵活": 115,
+        "盘带": 118,
+        "短传": 117,
+        "站位": 118,
+        "罚点球": 116,
+        "视野": 109,
+        "远射": 120,
+        "速度": 115,
+        "铲断": 68,
+        "长传": 103
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Winning Streak",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Boca Juniors",
+          "year": "2018 - 2021"
+        },
+        {
+          "loan": false,
+          "team": "Shanghai Shenhua Football Club",
+          "year": "2017 - 2018"
+        },
+        {
+          "loan": false,
+          "team": "Boca Juniors",
+          "year": "2015 - 2016"
+        },
+        {
+          "loan": false,
+          "team": "Juventus FC",
+          "year": "2013 - 2015"
+        },
+        {
+          "loan": false,
+          "team": "Manchester City",
+          "year": "2009 - 2013"
+        },
+        {
+          "loan": false,
+          "team": "West Ham United",
+          "year": "2006 - 2009"
+        },
+        {
+          "loan": true,
+          "team": "Manchester United",
+          "year": "2007 - 2009"
+        },
+        {
+          "loan": false,
+          "team": "Corinthians",
+          "year": "2005 - 2006"
+        },
+        {
+          "loan": false,
+          "team": "Boca Juniors",
+          "year": "2001 - 2005"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "Carlos Tévez（Winning Streak），出生于1984年2月5日，现年42岁，是一名阿根廷职业足球运动员，司职前锋，效力于 Winning Streak 俱乐部（联赛：World League）。他的总评(OVR)为119，花式技巧为★★★★☆。他的惯用脚是右脚，逆足能力为 4。其身高173厘米，体重77公斤，体型普通，身披 10 号球衣。  他的主要能力值包括：平衡 123、射术 123、远射 123、射门力量 122、盘带 121、站位 121。",
+      "fetched_at": "2026-11-27T07:59:16.245059+00:00",
+      "height_cm": 173,
+      "id": "zlmlabkbj",
+      "left_foot": 4,
+      "name": "Carlos Tévez",
+      "ovr": 119,
+      "position": "前锋",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "42",
+        "birthdate": "5.2.1984",
+        "bodytype_name": "普通",
+        "league_name": "World League",
+        "nation_name": "Argentina",
+        "number": "10",
+        "reputation": "Top Class",
+        "skill_level": "4",
+        "workrate_att": "high",
+        "workrate_def": "low"
+      },
+      "right_foot": 5,
+      "salary": 31,
+      "season": "Winning Streak",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidzlmlabkbj",
+      "trait_details": [
+        {
+          "effect": "(经理人专用) 善于1对1突破",
+          "id": "42",
+          "name": "盘带大师"
+        },
+        {
+          "effect": "善于外脚背射门/传球",
+          "id": "25",
+          "name": "外脚背传射"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用远射",
+          "id": "16",
+          "name": "偏好远射"
+        },
+        {
+          "effect": "善于搓射",
+          "id": "13",
+          "name": "善于搓射"
+        }
+      ],
+      "traits": [
+        "盘带大师",
+        "外脚背传射",
+        "偏好远射",
+        "善于搓射"
+      ],
+      "weak_foot": null,
+      "weight_kg": 77
+    },
+    {
+      "attributes": {
+        "GK反应": 19,
+        "GK大脚开球": 18,
+        "GK手控球": 20,
+        "GK扑救": 19,
+        "GK防守站位": 18,
+        "人盯人": 50,
+        "任意球": 114,
+        "传中": 105,
+        "体力": 105,
+        "侵略性": 100,
+        "冷静": 117,
+        "凌空抽射": 118,
+        "加速": 114,
+        "反应": 112,
+        "头球": 114,
+        "射术": 118,
+        "射门力量": 119,
+        "平衡": 114,
+        "弧线": 113,
+        "弹跳": 118,
+        "强壮": 106,
+        "战术意识": 51,
+        "抢断": 52,
+        "控球": 114,
+        "灵活": 109,
+        "盘带": 111,
+        "短传": 110,
+        "站位": 120,
+        "罚点球": 118,
+        "视野": 105,
+        "远射": 117,
+        "速度": 114,
+        "铲断": 47,
+        "长传": 96
+      },
+      "attributes_note": "能力为数据源提供的基础值，未计算强化、等级或队套加成。",
+      "club": "Al Nassr",
+      "club_career": [
+        {
+          "loan": false,
+          "team": "Al Nassr",
+          "year": "2023"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2021 - 2022"
+        },
+        {
+          "loan": false,
+          "team": "Juventus FC",
+          "year": "2018 - 2021"
+        },
+        {
+          "loan": false,
+          "team": "Real Madrid",
+          "year": "2009 - 2018"
+        },
+        {
+          "loan": false,
+          "team": "Manchester United",
+          "year": "2003 - 2009"
+        },
+        {
+          "loan": false,
+          "team": "Sporting CP",
+          "year": "2002 - 2003"
+        }
+      ],
+      "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
+      "description": "C. Ronaldo dos Santos Aveiro（Path to Glory），出生于1985年2月5日，现年41岁，是一名葡萄牙职业足球运动员，司职前锋，效力于 Al Nassr 俱乐部（联赛：Saudi Arabia Pro League）。他的总评(OVR)为118，花式技巧为★★★★★。他左右脚均衡（逆足 5）。其身高187厘米，体重85公斤，体型普通，身披 7 号球衣。  他的主要能力值包括：站位 123、射门力量 122、射术 121、弹跳 121、罚点球 121、凌空抽射 121。",
+      "fetched_at": "2026-11-27T06:43:12.797030+00:00",
+      "height_cm": 187,
+      "id": "zlmpjvrlg",
+      "left_foot": 5,
+      "name": "C. Ronaldo dos Santos Aveiro",
+      "ovr": 118,
+      "position": "前锋",
+      "preferred_foot": "right",
+      "profile": {
+        "age": "41",
+        "birthdate": "5.2.1985",
+        "bodytype_name": "普通",
+        "league_name": "Saudi Arabia Pro League",
+        "nation_name": "Portugal",
+        "number": "7",
+        "reputation": "Top Class",
+        "skill_level": "5",
+        "workrate_att": "high",
+        "workrate_def": "low"
+      },
+      "right_foot": 5,
+      "salary": 31,
+      "season": "Path to Glory",
+      "source_url": "https://cn.fifaaddict.com/fo4db/pidzlmpjvrlg",
+      "trait_details": [
+        {
+          "effect": "在尝试接传中和禁区内倒三角回敲时，会触发短时间的加速效果",
+          "id": "51",
+          "name": "偷猎者"
+        },
+        {
+          "effect": "善于头球",
+          "id": "22",
+          "name": "善于头球"
+        },
+        {
+          "effect": "(经理人专用) 频繁地使用远射",
+          "id": "16",
+          "name": "偏好远射"
+        },
+        {
+          "effect": "擅长花式动作",
+          "id": "14",
+          "name": "花式大师"
+        },
+        {
+          "effect": "善于领导球队",
+          "id": "10",
+          "name": "领导力"
+        }
+      ],
+      "traits": [
+        "偷猎者",
+        "善于头球",
+        "偏好远射",
+        "花式大师",
+        "领导力"
+      ],
+      "weak_foot": 5,
+      "weight_kg": 85
+    }
+  ],
+  "squad": {
+    "formation": "4-1-2-3",
+    "mode": "手动排位",
+    "name": "曼联队套",
+    "notes": "",
+    "slots": [
+      {
+        "key": "LW",
+        "level": "11",
+        "name": "Sir Bobby Charlton",
+        "player_id": "aavydrwrb",
+        "position": "LW",
+        "season": "Football Association Champions"
+      },
+      {
+        "key": "ST",
+        "level": "+10",
+        "name": "Zlatan Ibrahimović",
+        "player_id": "bmmyonjlv",
+        "position": "ST",
+        "season": "Untouchable Champions"
+      },
+      {
+        "key": "RW",
+        "level": "11",
+        "name": "Bryan Mbeumo",
+        "player_id": "ronpgardl",
+        "position": "RW",
+        "season": "Team Of The Year 2026 Nominate"
+      },
+      {
+        "key": "LCM",
+        "level": "11",
+        "name": "Bastian Schweinsteiger",
+        "player_id": "gzozypzdz",
+        "position": "CM",
+        "season": "Winning Streak"
+      },
+      {
+        "key": "RCM",
+        "level": "10",
+        "name": "Bruno Miguel Borges Fernandes",
+        "player_id": "dydmdwqzl",
+        "position": "CM",
+        "season": "Team Of The Season 2026"
+      },
+      {
+        "key": "CDM",
+        "level": "10",
+        "name": "Carlos Henrique Venancio Casimiro",
+        "player_id": "wnpkzmwvb",
+        "position": "CDM",
+        "season": "Spartan"
+      },
+      {
+        "key": "LB",
+        "level": "11",
+        "name": "Luke Shaw",
+        "player_id": "pkdqmqbkp",
+        "position": "LB",
+        "season": "Legend of Europa"
+      },
+      {
+        "key": "LCB",
+        "level": "11",
+        "name": "Rio Ferdinand",
+        "player_id": "vgmpyawpp",
+        "position": "CB",
+        "season": "Horse Year Legend: Leading the Charge"
+      },
+      {
+        "key": "RCB",
+        "level": "11",
+        "name": "Nemanja Vidić",
+        "player_id": "zllajnwqv",
+        "position": "CB",
+        "season": "Untouchable Champions"
+      },
+      {
+        "key": "RB",
+        "level": "11",
+        "name": "Aaron Wan-Bissaka",
+        "player_id": "ymvogpjvw",
+        "position": "RB",
+        "season": "25 Devoted Player"
+      },
+      {
+        "key": "GK",
+        "level": "11",
+        "name": "Edwin van der Sar",
+        "player_id": "moglpndb",
+        "position": "GK",
+        "season": "Century Club"
+      }
+    ],
+    "substitutes": [
+      {
+        "key": "SUB1",
+        "level": "11",
+        "name": "C. Ronaldo dos Santos Aveiro",
+        "player_id": "zlmpjvrlg",
+        "position": "",
+        "season": "Path to Glory"
+      },
+      {
+        "key": "SUB2",
+        "name": "Carlos Tévez",
+        "player_id": "zlmlabkbj",
+        "position": "",
+        "season": "Winning Streak"
+      },
+      {
+        "key": "SUB3",
+        "position": ""
+      },
+      {
+        "key": "SUB4",
+        "position": ""
+      },
+      {
+        "key": "SUB5",
+        "position": ""
+      },
+      {
+        "key": "SUB6",
+        "position": ""
+      },
+      {
+        "key": "SUB7",
+        "position": ""
+      }
+    ]
+  },
+  "version": 3
+}
