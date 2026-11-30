@@ -1238,6 +1238,136 @@ function renderRecognition(players) {
     root.append(row);
   }
 }
+function appendMarkdownInline(parent, value, depth = 0) {
+  if (depth >= 4) {
+    parent.append(document.createTextNode(value));
+    return;
+  }
+  const tokens = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|\[[^\]\n]+\]\([^\s)]+\))/g;
+  let cursor = 0;
+  for (const match of value.matchAll(tokens)) {
+    parent.append(document.createTextNode(value.slice(cursor, match.index)));
+    const token = match[0];
+    let element;
+    if (token.startsWith('`')) {
+      element = document.createElement('code');
+      element.textContent = token.slice(1, -1);
+    } else if (token.startsWith('[')) {
+      const parts = /^\[([^\]]+)\]\(([^\s)]+)\)$/.exec(token);
+      try {
+        const url = new URL(parts[2]);
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported link');
+        element = document.createElement('a');
+        element.href = url.href;
+        element.target = '_blank';
+        element.rel = 'noopener noreferrer';
+        appendMarkdownInline(element, parts[1], depth + 1);
+      } catch (error) {
+        parent.append(document.createTextNode(token));
+      }
+    } else {
+      const strong = token.startsWith('**') || token.startsWith('__');
+      element = document.createElement(strong ? 'strong' : 'em');
+      appendMarkdownInline(element, token.slice(strong ? 2 : 1, strong ? -2 : -1), depth + 1);
+    }
+    if (element) parent.append(element);
+    cursor = match.index + token.length;
+  }
+  parent.append(document.createTextNode(value.slice(cursor)));
+}
+function markdownCells(line) {
+  return line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
+}
+function renderMarkdown(value) {
+  const root = document.createElement('div');
+  root.className = 'markdown-content';
+  const lines = value.replace(/\r\n?/g, '\n').split('\n');
+  const isTableDivider = (line) => line && line.includes('|') && markdownCells(line).every((cell) => /^:?-{3,}:?$/.test(cell));
+  const isBlock = (line, next) => /^\s*(?:#{1,6}\s|```|>|[-+*]\s|\d+[.)]\s)/.test(line) || /^\s*(?:-{3,}|\*{3,})\s*$/.test(line) || (line.includes('|') && isTableDivider(next));
+  for (let index = 0; index < lines.length;) {
+    const line = lines[index];
+    if (!line.trim()) { index++; continue; }
+    if (/^\s*```/.test(line)) {
+      const codeLines = [];
+      index++;
+      while (index < lines.length && !/^\s*```\s*$/.test(lines[index])) codeLines.push(lines[index++]);
+      if (index < lines.length) index++;
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = codeLines.join('\n');
+      pre.append(code);
+      root.append(pre);
+      continue;
+    }
+    const heading = /^\s*(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading) {
+      const element = document.createElement(`h${heading[1].length}`);
+      appendMarkdownInline(element, heading[2]);
+      root.append(element);
+      index++;
+      continue;
+    }
+    if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)) {
+      root.append(document.createElement('hr'));
+      index++;
+      continue;
+    }
+    if (line.includes('|') && isTableDivider(lines[index + 1])) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'markdown-table';
+      const table = document.createElement('table');
+      const head = document.createElement('thead');
+      const body = document.createElement('tbody');
+      const addRow = (target, row, tag) => {
+        const tr = document.createElement('tr');
+        for (const cell of markdownCells(row)) {
+          const item = document.createElement(tag);
+          appendMarkdownInline(item, cell);
+          tr.append(item);
+        }
+        target.append(tr);
+      };
+      addRow(head, line, 'th');
+      index += 2;
+      while (index < lines.length && lines[index].trim() && lines[index].includes('|')) addRow(body, lines[index++], 'td');
+      table.append(head, body);
+      wrapper.append(table);
+      root.append(wrapper);
+      continue;
+    }
+    const listItem = /^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/.exec(line);
+    if (listItem) {
+      const ordered = Boolean(listItem[2]);
+      const list = document.createElement(ordered ? 'ol' : 'ul');
+      if (ordered) list.start = Number(listItem[2]);
+      while (index < lines.length) {
+        const item = /^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/.exec(lines[index]);
+        if (!item || Boolean(item[2]) !== ordered) break;
+        const element = document.createElement('li');
+        appendMarkdownInline(element, item[3]);
+        list.append(element);
+        index++;
+      }
+      root.append(list);
+      continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const quote = [];
+      while (index < lines.length && /^\s*>/.test(lines[index])) quote.push(lines[index++].replace(/^\s*>\s?/, ''));
+      const element = document.createElement('blockquote');
+      appendMarkdownInline(element, quote.join('\n'));
+      root.append(element);
+      continue;
+    }
+    const paragraph = [line];
+    index++;
+    while (index < lines.length && lines[index].trim() && !isBlock(lines[index], lines[index + 1])) paragraph.push(lines[index++]);
+    const element = document.createElement('p');
+    appendMarkdownInline(element, paragraph.join('\n'));
+    root.append(element);
+  }
+  return root;
+}
 function appendMessage(role, content) {
   const intro = $('.coach-intro');
   if (intro) intro.remove();
@@ -1245,9 +1375,29 @@ function appendMessage(role, content) {
   node.className = `chat-message ${role}`;
   const label = document.createElement('small');
   label.textContent = role === 'user' ? 'YOU' : '战术助手';
-  const text = document.createElement('p');
-  text.textContent = content;
-  node.append(label, text);
+  node.append(label);
+  if (role === 'assistant') {
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'chat-copy';
+    copy.textContent = '复制';
+    copy.setAttribute('aria-label', '复制此条回复的原始文本');
+    copy.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(content);
+        notify('回复已复制。');
+      } catch (error) { notify('复制失败，请手动选择并复制回复。'); }
+    });
+    bubble.append(copy, renderMarkdown(content));
+    node.append(bubble);
+  } else {
+    const text = document.createElement('p');
+    text.textContent = content;
+    node.append(text);
+  }
   $('#chat-area').append(node);
   $('#chat-area').scrollTop = $('#chat-area').scrollHeight;
 }
@@ -1261,7 +1411,13 @@ async function sendChat(message) {
   appendMessage('user', clean);
   $('#chat-input').value = '';
   try {
-    const result = await post('/api/chat', { messages: state.messages, mode: state.mode });
+    let chatSalaryCap = null;
+    try {
+      if (localStorage.getItem(salaryCapStorageKey) === salaryCapVersion) chatSalaryCap = salaryCap;
+    } catch (error) {
+      chatSalaryCap = null;
+    }
+    const result = await post('/api/chat', { messages: state.messages, mode: state.mode, salary_cap: chatSalaryCap });
     state.messages.push({ role: 'assistant', content: result.reply });
     appendMessage('assistant', result.reply);
   } catch (error) {
@@ -1279,7 +1435,7 @@ function renderModel() {
   $('#model-status').textContent = !config ? '检查配置中' : config.chat ? (local ? '本地已配置 · 未验证' : '在线已配置 · 未验证') : '模型未配置';
   $('#model-status').classList.toggle('configured', Boolean(config?.chat));
   $('#model-hint').textContent = local ? '连接本机 Ollama；如使用 Ollama 云模型，阵容和战术等数据仍可能发送到远程。' : `使用 ${provider}：问题、阵容和战术摘要及主动发送的截图会传给该服务，可能产生费用。` + (config && !config.vision ? ' 视觉模型未配置。' : ' 模型能力和余额需自行确认。');
-  $('#chat-privacy').textContent = local ? '问题、对话及已保存的阵容和战术、按需查询的本地球员资料将发送至本机 Ollama；使用云模型时可能传至远程。' : `问题、对话及已保存的阵容和战术、按需查询的本地球员资料将发送给 ${provider}，可能产生额外费用。`;
+  $('#chat-privacy').textContent = local ? '问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料将发送至本机 Ollama；使用云模型时可能传至远程。' : `问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料将发送给 ${provider}，可能产生额外费用。`;
   $('#vision-privacy').textContent = local ? '当前使用本机 Ollama。点击发送后才会传送截图；使用云模型时可能传至远程。识别结果需要逐项确认。' : `当前使用 ${provider}。点击发送后截图将传给该服务；识别结果需要逐项确认。`;
 }
 $('#model-mode').addEventListener('change', (event) => {
@@ -1583,6 +1739,11 @@ $('#recognize').addEventListener('click', async () => {
     if ($('#upload-dialog').open && generation === capture.generation) renderRecognition(result.players);
   } catch (error) { notify(error.message || '读取图片失败。'); }
   finally { state.recognizing = false; button.disabled = false; $('#capture-screen').disabled = false; $('#image-input').disabled = false; button.textContent = '发送截图并识别 ↗'; renderModel(); }
+});
+$('#chat-input').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (!event.repeat) $('#chat-form').requestSubmit();
 });
 $('#chat-form').addEventListener('submit', (event) => { event.preventDefault(); sendChat($('#chat-input').value); });
 $('.prompt-chips').addEventListener('click', (event) => { const button = event.target.closest('button'); if (button) sendChat(button.dataset.prompt); });

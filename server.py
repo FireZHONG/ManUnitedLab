@@ -131,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/vision':
                 result = {'players': vision.recognize(body.get('image'), body.get('mode', 'local'))}
             elif path == '/api/chat':
-                result = {'reply': agent.chat(summarize(storage.get_squad()), body.get('messages'), body.get('mode', 'local'))}
+                result = {'reply': agent.chat(summarize(storage.get_squad(), body.get('salary_cap')), body.get('messages'), body.get('mode', 'local'))}
             else:
                 return self.respond(404, {'error': '接口不存在。'})
             return self.respond(200, result)

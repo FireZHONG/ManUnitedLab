@@ -18,15 +18,23 @@ TOOLS = [
     }},
     {'type': 'function', 'function': {
         'name': 'get_local_player',
-        'description': '按本地球员卡 ID 读取已缓存详情；先使用搜索确认 ID。资料来自第三方，可能不完整或过期。',
+        'description': '按本地球员卡 ID 读取已缓存详情；阵容中的 player_id 可直接使用，多个球员优先使用批量工具。资料来自第三方，可能不完整或过期。',
         'parameters': {'type': 'object', 'properties': {
             'id': {'type': 'string', 'description': '本地缓存球员卡 ID'},
         }, 'required': ['id'], 'additionalProperties': False},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'get_local_players',
+        'description': '按球员卡 ID 批量读取本地缓存详情，每次最多 11 张；可直接使用阵容摘要中的 player_id，适合分析整套阵容。',
+        'parameters': {'type': 'object', 'properties': {
+            'ids': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 11, 'description': '本地缓存球员卡 ID 列表，不要传空值'},
+        }, 'required': ['ids'], 'additionalProperties': False},
     }},
 ]
 
 DETAIL_FIELDS = ('id', 'name', 'season', 'position', 'ovr', 'salary', 'club', 'height_cm', 'weight_kg', 'weak_foot', 'preferred_foot', 'left_foot', 'right_foot', 'attributes', 'position_ovrs', 'traits', 'trait_details', 'profile', 'club_career', 'attributes_note', 'data_note', 'source_url', 'fetched_at')
 SEARCH_FIELDS = ('id', 'name', 'season', 'position', 'ovr', 'salary', 'source_url', 'fetched_at')
+BATCH_FIELDS = SEARCH_FIELDS + tuple(field for field in DETAIL_FIELDS if field not in SEARCH_FIELDS)
 
 
 def read_players(identifier=None):
@@ -80,4 +88,16 @@ def execute(name, arguments):
             return {'error': '请提供有效的本地球员卡 ID。'}
         players = read_players(identifier.strip())
         return {'player': bounded_fields(players[0], DETAIL_FIELDS, 12000) if players else None, 'note': '本地缓存的第三方资料，可能过期、不完整；基础能力不包含强化或队套加成。'}
+    if name == 'get_local_players':
+        identifiers = arguments.get('ids')
+        if set(arguments) != {'ids'} or not isinstance(identifiers, list) or not 1 <= len(identifiers) <= 11 or any(not isinstance(identifier, str) or not identifier.strip() or len(identifier) > 100 for identifier in identifiers):
+            return {'error': '请提供 1 至 11 个有效的本地球员卡 ID。'}
+        identifiers = list(dict.fromkeys(identifier.strip() for identifier in identifiers))
+        players = {}
+        if storage.DATABASE.exists():
+            with closing(sqlite3.connect(storage.DATABASE.resolve().as_uri() + '?mode=ro', uri=True, timeout=10)) as connection:
+                placeholders = ','.join('?' for identifier in identifiers)
+                rows = connection.execute(f'SELECT id, data FROM players WHERE id IN ({placeholders})', identifiers).fetchall()
+            players = {row[0]: json.loads(row[1]) for row in rows}
+        return {'players': [{'id': identifier, 'player': bounded_fields(players[identifier], BATCH_FIELDS, 4000) if identifier in players else None} for identifier in identifiers], 'note': '仅查询本地缓存，未找到的卡片为 null；第三方资料可能过期、不完整，省略字段见 omitted_due_to_size。基础能力不包含强化或队套加成。'}
     return {'error': '不支持的工具。'}
