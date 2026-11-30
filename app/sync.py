@@ -11,7 +11,7 @@ SYNC_DIR = storage.ROOT / 'sync'
 SNAPSHOT = SYNC_DIR / 'snapshot.json'
 MAX_SIZE = 20 * 1024 * 1024
 PLAYER_FIELDS = ('id', 'name', 'season', 'ovr', 'position', 'club', 'height_cm', 'weight_kg', 'weak_foot', 'attributes', 'attributes_note', 'traits', 'description', 'source_url', 'fetched_at', 'data_note')
-OPTIONAL_PLAYER_FIELDS = ('salary', 'preferred_foot', 'left_foot', 'right_foot', 'trait_details', 'profile', 'club_career')
+OPTIONAL_PLAYER_FIELDS = ('salary', 'preferred_foot', 'left_foot', 'right_foot', 'trait_details', 'profile', 'club_career', 'position_ovrs')
 PROFILE_FIELDS = ('birthdate', 'age', 'number', 'nation_name', 'league_name', 'bodytype_name', 'skill_level', 'workrate_att', 'workrate_def', 'reputation')
 SQUAD_FIELDS = ('name', 'formation', 'mode', 'notes')
 SLOT_FIELDS = ('key', 'position', 'name', 'season', 'level', 'player_id')
@@ -42,7 +42,7 @@ def data_from(connection):
     players = [json.loads(row[0]) for row in connection.execute('SELECT data FROM players ORDER BY id')]
     squad = {key: squad.get(key, '') for key in SQUAD_FIELDS} | {key: squad[key] for key in ('team_tactics',) if key in squad} | {'slots': [{key: slot[key] for key in SLOT_FIELDS + ('personal_tactics',) if key in slot} for slot in squad['slots']], 'substitutes': [{key: slot[key] for key in SLOT_FIELDS if key in slot} for slot in squad['substitutes']]}
     players = [{key: player[key] for key in PLAYER_FIELDS + OPTIONAL_PLAYER_FIELDS if key in player} for player in players]
-    return {'version': 3, 'squad': squad, 'players': players}
+    return {'version': 4, 'squad': squad, 'players': players}
 
 
 def baseline_from(connection):
@@ -70,7 +70,8 @@ def status():
             'data_changed': data_hash != baseline.get('data_hash'), 'has_baseline': bool(baseline),
             'snapshot_version': snapshot_version,
             'legacy_tactics_conflict': snapshot_version == 1 and storage.has_tactics(data['squad']),
-            'legacy_substitutes_conflict': snapshot_version in (1, 2) and has_substitutes(data['squad'])}
+            'legacy_substitutes_conflict': snapshot_version in (1, 2) and has_substitutes(data['squad']),
+            'legacy_position_ovrs_conflict': snapshot_version in (1, 2, 3) and any(player.get('position_ovrs') for player in data['players'])}
 
 
 def has_substitutes(squad):
@@ -78,7 +79,7 @@ def has_substitutes(squad):
 
 
 def validate(snapshot):
-    if not isinstance(snapshot, dict) or set(snapshot) != {'version', 'squad', 'players'} or type(snapshot['version']) is not int or snapshot['version'] not in (1, 2, 3):
+    if not isinstance(snapshot, dict) or set(snapshot) != {'version', 'squad', 'players'} or type(snapshot['version']) is not int or snapshot['version'] not in (1, 2, 3, 4):
         raise ValueError('同步文件版本或结构无效。')
     players = snapshot['players']
     if not isinstance(players, list) or len(players) > 20000:
@@ -115,6 +116,12 @@ def validate(snapshot):
             raise ValueError('同步文件中的球员属性无效。')
         if not isinstance(traits, list) or len(traits) > 200 or any(not isinstance(value, str) or len(value) > 200 for value in traits):
             raise ValueError('同步文件中的球员特性无效。')
+        if snapshot['version'] < 4 and 'position_ovrs' in player:
+            raise ValueError('旧版同步文件不支持位置总评。')
+        if 'position_ovrs' in player:
+            positions = player['position_ovrs']
+            if not isinstance(positions, dict) or not positions or not set(positions).issubset(data_source.POSITION_OVR_KEYS) or any(type(value) is not int or not 1 <= value <= 1000 for value in positions.values()):
+                raise ValueError('同步文件中的位置总评无效。')
         profile = player.get('profile', {})
         if not isinstance(profile, dict) or not set(profile).issubset(PROFILE_FIELDS) or any(not isinstance(value, str) or len(value) > 200 for value in profile.values()):
             raise ValueError('同步文件中的球员基本资料无效。')
@@ -137,14 +144,14 @@ def validate(snapshot):
     if snapshot['version'] >= 2:
         squad_fields.add('team_tactics')
         slot_fields.add('personal_tactics')
-    if snapshot['version'] == 3:
+    if snapshot['version'] >= 3:
         squad_fields.add('substitutes')
         required_fields.add('substitutes')
     if not isinstance(squad, dict) or not required_fields.issubset(squad) or not set(squad).issubset(squad_fields) or not isinstance(squad.get('slots'), list):
         raise ValueError('同步文件中的阵容格式无效。')
     if any(not isinstance(slot, dict) or not set(slot).issubset(slot_fields) or not {'key', 'position'}.issubset(slot) for slot in squad['slots']):
         raise ValueError('同步文件中的阵容位置无效。')
-    if snapshot['version'] == 3 and (not isinstance(squad['substitutes'], list) or any(not isinstance(slot, dict) or not set(slot).issubset(SLOT_FIELDS) or not {'key', 'position'}.issubset(slot) for slot in squad['substitutes'])):
+    if snapshot['version'] >= 3 and (not isinstance(squad['substitutes'], list) or any(not isinstance(slot, dict) or not set(slot).issubset(SLOT_FIELDS) or not {'key', 'position'}.issubset(slot) for slot in squad['substitutes'])):
         raise ValueError('同步文件中的替补席位无效。')
     storage.validate_squad(squad, identifiers)
     return snapshot
@@ -193,7 +200,7 @@ def export(expected_file_hash, expected_data_hash, force=False):
     return status()
 
 
-def import_snapshot(expected_file_hash, expected_data_hash, allow_legacy_tactics=False, allow_legacy_substitutes=False):
+def import_snapshot(expected_file_hash, expected_data_hash, allow_legacy_tactics=False, allow_legacy_substitutes=False, allow_legacy_position_ovrs=False):
     raw = file_bytes()
     if raw is None:
         raise ValueError('没有同步文件，请先从 Git 拉取或在其他设备导出。')
@@ -215,6 +222,8 @@ def import_snapshot(expected_file_hash, expected_data_hash, allow_legacy_tactics
             raise ValueError('旧版同步文件不含战术，导入将清除本机战术，请先确认。')
         if value['version'] in (1, 2) and has_substitutes(current['squad']) and allow_legacy_substitutes is not True:
             raise ValueError('旧版同步文件不含替补，导入将清除本机替补，请先确认。')
+        if value['version'] in (1, 2, 3) and any(player.get('position_ovrs') for player in current['players']) and allow_legacy_position_ovrs is not True:
+            raise ValueError('旧版同步文件不含位置总评，导入将清除本机位置总评，请先确认。')
         connection.execute('DELETE FROM players')
         connection.executemany('INSERT INTO players (id, data) VALUES (?, ?)', [(player['id'], json.dumps(player, ensure_ascii=False)) for player in value['players']])
         connection.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ('squad', json.dumps(value['squad'], ensure_ascii=False)))

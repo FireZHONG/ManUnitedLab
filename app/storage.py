@@ -138,7 +138,9 @@ def validate_squad(squad, player_ids=None):
 def save_squad(squad):
     if not isinstance(squad, dict) or 'substitutes' not in squad:
         raise ValueError('阵容缺少替补席位，请刷新页面或更新客户端后重试。')
-    validate_squad(squad)
     with connect() as connection:
+        connection.execute('BEGIN IMMEDIATE')
+        player_ids = {row[0] for row in connection.execute('SELECT id FROM players')}
+        validate_squad(squad, player_ids)
         connection.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ('squad', json.dumps(squad, ensure_ascii=False)))
     return squad

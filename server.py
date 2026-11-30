@@ -108,14 +108,18 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/sync/export':
                 result = sync.export(body.get('file_hash'), body.get('data_hash'), body.get('force') is True)
             elif path == '/api/sync/import':
-                result = sync.import_snapshot(body.get('file_hash'), body.get('data_hash'), body.get('allow_legacy_tactics') is True, body.get('allow_legacy_substitutes') is True)
+                result = sync.import_snapshot(body.get('file_hash'), body.get('data_hash'), body.get('allow_legacy_tactics') is True, body.get('allow_legacy_substitutes') is True, body.get('allow_legacy_position_ovrs') is True)
             elif path == '/api/player':
                 value = body.get('url', '')
                 if not isinstance(value, str):
                     raise ValueError('请输入球员详情链接。')
                 identifier = data_source.player_id(value)
                 try:
-                    player = storage.save_player(data_source.fetch_player(identifier))
+                    player = data_source.fetch_player(identifier)
+                    cached = storage.get_player(identifier)
+                    if cached and set(cached.get('position_ovrs', {})) - set(player.get('position_ovrs', {})):
+                        raise ValueError('刷新结果缺少已缓存的位置总评。')
+                    player = storage.save_player(player)
                     result = {'player': player, 'stale': False}
                 except ValueError:
                     player = storage.get_player(identifier)
