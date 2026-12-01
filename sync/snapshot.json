@@ -36651,7 +36651,7 @@
             },
             {
               "code": "SC",
-              "value": 2
+              "value": 0
             },
             {
               "code": "SR",
@@ -36668,11 +36668,12 @@
         "level": "11",
         "name": "Bastian Schweinsteiger",
         "personal_tactics": {
+          "attack_work_rate": 2,
           "defense_work_rate": 3,
           "instructions": [
             {
               "code": "AS",
-              "value": 2
+              "value": 0
             },
             {
               "code": "DP",
@@ -36701,11 +36702,12 @@
         "level": "10",
         "name": "Bruno Miguel Borges Fernandes",
         "personal_tactics": {
+          "attack_work_rate": 2,
           "defense_work_rate": 3,
           "instructions": [
             {
               "code": "AS",
-              "value": 0
+              "value": 2
             },
             {
               "code": "DP",
