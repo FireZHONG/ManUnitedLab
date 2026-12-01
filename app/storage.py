@@ -62,6 +62,7 @@ def connect():
             connection.execute('CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
             connection.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
             connection.execute('CREATE TABLE IF NOT EXISTS secrets (provider TEXT PRIMARY KEY, ciphertext BLOB NOT NULL)')
+            connection.execute('CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, generation INTEGER NOT NULL DEFAULT 0, mode TEXT, pending TEXT, messages TEXT NOT NULL)')
             yield connection
     finally:
         connection.close()

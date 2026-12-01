@@ -224,6 +224,9 @@ def import_snapshot(expected_file_hash, expected_data_hash, allow_legacy_tactics
             raise ValueError('旧版同步文件不含替补，导入将清除本机替补，请先确认。')
         if value['version'] in (1, 2, 3) and any(player.get('position_ovrs') for player in current['players']) and allow_legacy_position_ovrs is not True:
             raise ValueError('旧版同步文件不含位置总评，导入将清除本机位置总评，请先确认。')
+        if connection.execute('SELECT 1 FROM conversations WHERE pending IS NOT NULL LIMIT 1').fetchone():
+            raise ValueError('有对话正在等待回复，请结束等待后再导入同步数据。')
+        connection.execute('UPDATE conversations SET generation = generation + 1')
         connection.execute('DELETE FROM players')
         connection.executemany('INSERT INTO players (id, data) VALUES (?, ?)', [(player['id'], json.dumps(player, ensure_ascii=False)) for player in value['players']])
         connection.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ('squad', json.dumps(value['squad'], ensure_ascii=False)))

@@ -1,3 +1,16 @@
+const isCoachWindow = new URLSearchParams(location.search).get('coach') === '1';
+if (isCoachWindow) {
+  document.body.classList.add('coach-window');
+  const windowToken = new URLSearchParams(location.search).get('window');
+  if (/^[a-f0-9]{32}$/.test(windowToken || '')) {
+    document.title = `CoachWindow-${windowToken}`;
+    history.replaceState(null, '', `${location.pathname}?coach=1${location.hash}`);
+    setTimeout(() => { document.title = '战术助手 · 红魔战术室'; }, 5000);
+  } else {
+    document.title = '战术助手 · 红魔战术室';
+  }
+  document.querySelector('#coach-dialog').hidden = false;
+}
 const modelModes = ['openai', 'deepseek', 'online', 'local'];
 const modelStorageKey = 'fc-online-model-mode';
 let modelStorageAvailable = true;
@@ -10,7 +23,7 @@ function savedModelMode() {
     return 'openai';
   }
 }
-const state = { squad: null, players: [], selected: 'ST', messages: [], busy: false, recognizing: false, mode: savedModelMode(), config: null };
+const state = { squad: null, players: [], selected: 'ST', conversation: null, busy: false, recognizing: false, mode: savedModelMode(), config: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const coordinates = { LW: [18, 20], ST: [50, 14], RW: [82, 20], LCM: [33, 39], RCM: [67, 39], CDM: [50, 55], LB: [13, 72], LCB: [35, 72], RCB: [65, 72], RB: [87, 72], GK: [50, 90] };
@@ -1368,13 +1381,13 @@ function renderMarkdown(value) {
   }
   return root;
 }
-function appendMessage(role, content) {
+function appendMessage(role, content, status) {
   const intro = $('.coach-intro');
-  if (intro) intro.remove();
+  if (intro) intro.hidden = true;
   const node = document.createElement('div');
   node.className = `chat-message ${role}`;
   const label = document.createElement('small');
-  label.textContent = role === 'user' ? 'YOU' : '战术助手';
+  label.textContent = role === 'user' ? (status === 'failed' ? 'YOU · 未完成' : 'YOU') : '战术助手';
   node.append(label);
   if (role === 'assistant') {
     const bubble = document.createElement('div');
@@ -1398,18 +1411,124 @@ function appendMessage(role, content) {
     text.textContent = content;
     node.append(text);
   }
-  $('#chat-area').append(node);
+  $('#chat-area').insertBefore(node, $('#chat-waiting'));
   $('#chat-area').scrollTop = $('#chat-area').scrollHeight;
 }
-async function sendChat(message) {
-  if (state.busy || !message.trim()) return;
-  state.busy = true;
+let chatPollTimer;
+let chatCallActive = false;
+let chatRequestSerial = 0;
+let chatCanStop = false;
+let chatStopping = false;
+let chatChangingMode = false;
+function updateConversationControls() {
+  const active = Boolean(state.conversation);
+  $('#conversation-title').textContent = state.conversation?.title || '选择或新建对话';
+  $('#conversation-rename').disabled = !active || state.busy || chatChangingMode;
+  $('#conversation-delete').disabled = !active || state.busy || chatChangingMode;
+  $('#conversation-new').disabled = state.busy || chatChangingMode;
+  const sendButton = $('#chat-send');
+  sendButton.type = state.busy ? 'button' : 'submit';
+  sendButton.textContent = state.busy ? '■' : '↑';
+  sendButton.classList.toggle('stopping', state.busy);
+  sendButton.setAttribute('aria-label', state.busy ? '停止思考' : '发送');
+  sendButton.title = state.busy ? '停止思考' : '发送';
+  sendButton.disabled = !active || chatChangingMode || (state.busy && (!chatCanStop || chatStopping));
+  $('#chat-waiting').hidden = !state.busy;
   renderModel();
-  $('#chat-form button').disabled = true;
+}
+function renderConversation() {
+  $('#chat-area').querySelectorAll('.chat-message').forEach((node) => node.remove());
+  const messages = state.conversation?.messages || [];
+  $('.coach-intro').hidden = Boolean(messages.length);
+  for (const item of messages) appendMessage(item.role, item.content, item.status);
+  updateConversationControls();
+  $('#chat-area').scrollTop = $('#chat-area').scrollHeight;
+}
+async function refreshConversationList() {
+  const result = await api('/api/conversations');
+  const list = $('#conversation-list');
+  list.replaceChildren();
+  for (const conversation of result.conversations) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'conversation-item';
+    button.setAttribute('aria-current', String(conversation.id === state.conversation?.id));
+    button.disabled = state.busy;
+    button.title = conversation.title;
+    button.append(document.createTextNode(conversation.title));
+    const time = document.createElement('span');
+    time.textContent = `${new Date(conversation.updated_at).toLocaleString('zh-CN')}${conversation.pending ? ' · 等待回复' : ''}`;
+    button.append(time);
+    button.addEventListener('click', () => selectConversation(conversation.id).catch((error) => notify(error.message)));
+    list.append(button);
+  }
+  return result.conversations;
+}
+function discardChatDraft() {
+  return !$('#chat-input').value.trim() || window.confirm('切换对话将清除当前未发送的输入，继续吗？');
+}
+function pollConversation(delay = 1500) {
+  clearTimeout(chatPollTimer);
+  if (!state.conversation || !state.busy) return;
+  const identifier = state.conversation.id;
+  chatPollTimer = setTimeout(async () => {
+    try {
+      const result = await api(`/api/conversation?id=${encodeURIComponent(identifier)}`);
+      if (state.conversation?.id !== identifier || !state.busy) return;
+      if (result.conversation.pending || !chatCallActive) {
+        state.conversation = result.conversation;
+        chatCanStop = result.conversation.pending;
+        state.busy = result.conversation.pending;
+        renderConversation();
+        if (!state.busy) await refreshConversationList();
+      }
+    } catch (error) { notify('无法检查对话状态，请检查本地服务。'); }
+    if (state.busy) pollConversation();
+  }, delay);
+}
+async function selectConversation(identifier) {
+  if (state.busy || chatChangingMode || identifier === state.conversation?.id || !discardChatDraft()) return;
+  const result = await api(`/api/conversation?id=${encodeURIComponent(identifier)}`);
+  state.conversation = result.conversation;
+  $('#chat-input').value = '';
+  state.busy = result.conversation.pending;
+  chatCanStop = result.conversation.pending;
+  renderConversation();
+  await refreshConversationList();
+  pollConversation();
+}
+async function newConversation() {
+  if (state.busy || chatChangingMode || !discardChatDraft()) return;
+  const result = await post('/api/conversation/create', {});
+  state.conversation = result.conversation;
+  $('#chat-input').value = '';
+  renderConversation();
+  await refreshConversationList();
+  $('#chat-input').focus();
+}
+async function openCoach() {
+  await post('/api/coach-window', {});
+}
+async function initializeCoach() {
+  const list = await refreshConversationList();
+  if (!state.conversation) {
+    if (list.length) await selectConversation(list[0].id);
+    else await newConversation();
+  }
+}
+async function sendChat(message) {
+  if (state.busy || chatChangingMode || !state.conversation || !message.trim()) return;
   const clean = message.trim();
-  state.messages.push({ role: 'user', content: clean });
+  const identifier = state.conversation.id;
+  const serial = ++chatRequestSerial;
+  state.busy = true;
+  chatCallActive = true;
+  chatCanStop = false;
   appendMessage('user', clean);
   $('#chat-input').value = '';
+  updateConversationControls();
+  $('#chat-area').scrollTop = $('#chat-area').scrollHeight;
+  pollConversation(250);
   try {
     let chatSalaryCap = null;
     try {
@@ -1417,38 +1536,71 @@ async function sendChat(message) {
     } catch (error) {
       chatSalaryCap = null;
     }
-    const result = await post('/api/chat', { messages: state.messages, mode: state.mode, salary_cap: chatSalaryCap });
-    state.messages.push({ role: 'assistant', content: result.reply });
-    appendMessage('assistant', result.reply);
+    const result = await post('/api/conversation/chat', { id: identifier, message: clean, mode: state.mode, salary_cap: chatSalaryCap });
+    if (serial !== chatRequestSerial) return;
+    state.conversation = result.conversation;
+    state.busy = false;
+    if (result.failed && !$('#chat-input').value) $('#chat-input').value = clean;
+    renderConversation();
+    await refreshConversationList().catch((error) => notify(error.message));
   } catch (error) {
-    state.messages.pop();
+    if (serial !== chatRequestSerial) return;
+    chatCallActive = false;
     if (!$('#chat-input').value) $('#chat-input').value = clean;
-    appendMessage('error', error.message);
-  } finally { state.busy = false; $('#chat-form button').disabled = false; renderModel(); }
+    try {
+      const result = await api(`/api/conversation?id=${encodeURIComponent(identifier)}`);
+      state.conversation = result.conversation;
+      state.busy = result.conversation.pending;
+      chatCanStop = result.conversation.pending;
+      renderConversation();
+      if (state.busy) pollConversation();
+      else appendMessage('error', error.message);
+      await refreshConversationList();
+    } catch (refreshError) {
+      state.busy = false;
+      updateConversationControls();
+      appendMessage('error', `${error.message} 无法确认是否保存，请检查服务并重新打开对话。`);
+    }
+  } finally {
+    if (serial === chatRequestSerial) {
+      chatCallActive = false;
+      if (!state.busy) clearTimeout(chatPollTimer);
+      updateConversationControls();
+    }
+  }
 }
 function renderModel() {
   const local = state.mode === 'local';
   const provider = { openai: 'OpenAI', deepseek: 'DeepSeek', online: '所配置的在线服务' }[state.mode];
   const config = state.config?.[state.mode];
   $('#model-mode').value = state.mode;
-  $('#model-mode').disabled = state.busy || state.recognizing;
+  $('#model-mode').disabled = state.busy || state.recognizing || chatChangingMode;
   $('#model-status').textContent = !config ? '检查配置中' : config.chat ? (local ? '本地已配置 · 未验证' : '在线已配置 · 未验证') : '模型未配置';
   $('#model-status').classList.toggle('configured', Boolean(config?.chat));
   $('#model-hint').textContent = local ? '连接本机 Ollama；如使用 Ollama 云模型，阵容和战术等数据仍可能发送到远程。' : `使用 ${provider}：问题、阵容和战术摘要及主动发送的截图会传给该服务，可能产生费用。` + (config && !config.vision ? ' 视觉模型未配置。' : ' 模型能力和余额需自行确认。');
   $('#chat-privacy').textContent = local ? '问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料将发送至本机 Ollama；使用云模型时可能传至远程。' : `问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料将发送给 ${provider}，可能产生额外费用。`;
   $('#vision-privacy').textContent = local ? '当前使用本机 Ollama。点击发送后才会传送截图；使用云模型时可能传至远程。识别结果需要逐项确认。' : `当前使用 ${provider}。点击发送后截图将传给该服务；识别结果需要逐项确认。`;
 }
-$('#model-mode').addEventListener('change', (event) => {
-  state.mode = event.target.value;
-  state.messages = [];
+$('#model-mode').addEventListener('change', async (event) => {
+  const nextMode = event.target.value;
+  if (nextMode === state.mode) return;
+  chatChangingMode = true;
+  updateConversationControls();
   try {
-    localStorage.setItem(modelStorageKey, state.mode);
-    modelStorageAvailable = true;
-  } catch (error) {
-    modelStorageAvailable = false;
-  }
-  renderModel();
-  notify(modelStorageAvailable ? '已切换模型，之前的对话不会作为上下文发送。' : '已切换模型，但浏览器存储不可用，刷新后可能恢复之前的选择。');
+    if (state.conversation) {
+      const result = await post('/api/conversation/reset', { id: state.conversation.id });
+      state.conversation = result.conversation;
+    }
+    state.mode = nextMode;
+    try {
+      localStorage.setItem(modelStorageKey, state.mode);
+      modelStorageAvailable = true;
+    } catch (error) {
+      modelStorageAvailable = false;
+    }
+    notify(modelStorageAvailable ? '已切换模型，之前的对话不会作为上下文发送。' : '已切换模型，但浏览器存储不可用，刷新后可能恢复之前的选择。');
+  } catch (error) { notify(error.message); }
+  finally { chatChangingMode = false; updateConversationControls(); }
 });
 async function initialize() {
   try {
@@ -1740,6 +1892,52 @@ $('#recognize').addEventListener('click', async () => {
   } catch (error) { notify(error.message || '读取图片失败。'); }
   finally { state.recognizing = false; button.disabled = false; $('#capture-screen').disabled = false; $('#image-input').disabled = false; button.textContent = '发送截图并识别 ↗'; renderModel(); }
 });
+for (const link of document.querySelectorAll('a[href="#coach"]')) link.addEventListener('click', (event) => { event.preventDefault(); openCoach().catch((error) => notify(error.message)); });
+$('#conversation-new').addEventListener('click', () => newConversation().catch((error) => notify(error.message)));
+$('#conversation-rename').addEventListener('click', async () => {
+  if (!state.conversation || state.busy || chatChangingMode) return;
+  const title = window.prompt('输入对话名称（最多 80 字）：', state.conversation.title);
+  if (title === null) return;
+  try {
+    const result = await post('/api/conversation/rename', { id: state.conversation.id, title });
+    state.conversation = result.conversation;
+    updateConversationControls();
+    await refreshConversationList();
+  } catch (error) { notify(error.message); }
+});
+$('#conversation-delete').addEventListener('click', async () => {
+  if (!state.conversation || state.busy || chatChangingMode || !window.confirm('删除此对话及其所有本机记录？此操作无法撤销。') || !discardChatDraft()) return;
+  try {
+    await post('/api/conversation/delete', { id: state.conversation.id });
+    state.conversation = null;
+    $('#chat-input').value = '';
+    renderConversation();
+    const list = await refreshConversationList();
+    if (list.length) await selectConversation(list[0].id);
+    else await newConversation();
+  } catch (error) { notify(error.message); }
+});
+$('#chat-send').addEventListener('click', async () => {
+  if (!state.conversation || !state.busy || !chatCanStop || chatStopping || !window.confirm('停止等待后，服务商可能仍在处理或计费，迟到的回复不会保存。继续吗？')) return;
+  const pending = state.conversation.messages.at(-1);
+  const pendingIndex = state.conversation.messages.length - 1;
+  chatStopping = true;
+  updateConversationControls();
+  try {
+    const result = await post('/api/conversation/stop', { id: state.conversation.id });
+    chatRequestSerial += 1;
+    chatCallActive = false;
+    state.conversation = result.conversation;
+    state.busy = false;
+    chatCanStop = false;
+    clearTimeout(chatPollTimer);
+    const stopped = result.conversation.messages[pendingIndex];
+    if (pending?.role === 'user' && pending.status === 'pending' && stopped?.content === pending.content && stopped.status === 'failed' && !$('#chat-input').value) $('#chat-input').value = pending.content;
+    renderConversation();
+    await refreshConversationList();
+  } catch (error) { notify(error.message); }
+  finally { chatStopping = false; updateConversationControls(); }
+});
 $('#chat-input').addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
@@ -1805,7 +2003,7 @@ for (const form of document.querySelectorAll('.key-form')) {
 }
 async function runSync(action) {
   if (!state.squad) return notify('阵容尚未加载，请刷新页面后重试。');
-  if (state.busy || state.recognizing || state.saving) return notify('请等待对话、截图识别或保存完成后再同步。');
+  if (state.busy || chatChangingMode || state.recognizing || state.saving) return notify('请等待对话、截图识别或保存完成后再同步。');
   if (editorIsDirty() || teamTacticsIsDirty()) return notify('请先保存或撤销位置及球队战术中的修改，再进行同步。');
   const importButton = $('#sync-import');
   const exportButton = $('#sync-export');
@@ -1845,7 +2043,12 @@ async function runSync(action) {
       renderPitch();
       renderEditor();
       renderTeamTactics();
-      state.messages = [];
+      if (state.conversation) {
+        try {
+          state.conversation = (await api(`/api/conversation?id=${encodeURIComponent(state.conversation.id)}`)).conversation;
+          renderConversation();
+        } catch (error) { notify('同步已导入，但无法刷新对话，请重新打开页面。'); }
+      }
       notify('同步数据已导入；对话上下文已清空。');
     } else notify('同步数据已导出，请检查文件后自行提交并推送。');
   } catch (error) { notify(error.message); }
@@ -1853,6 +2056,13 @@ async function runSync(action) {
 }
 $('#sync-import').addEventListener('click', () => runSync('import'));
 $('#sync-export').addEventListener('click', () => runSync('export'));
+window.addEventListener('storage', (event) => {
+  if (event.key === modelStorageKey) {
+    state.mode = savedModelMode();
+    renderModel();
+  }
+});
 renderModel();
 if (!modelStorageAvailable) notify('浏览器存储不可用，无法恢复上次的模型选择；当前默认使用 OpenAI。');
 initialize();
+if (isCoachWindow) initializeCoach().catch((error) => notify(error.message));

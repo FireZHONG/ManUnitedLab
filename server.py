@@ -1,17 +1,99 @@
+import ctypes
 import json
 import mimetypes
 import os
+import subprocess
 import sys
+import threading
+import time
+import uuid
+from ctypes import wintypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from app import agent, data_source, secrets, storage, sync, vision
+from app import agent, conversations, data_source, secrets, storage, sync, vision
 from app.analysis import summarize
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / 'static'
 PORT = int(os.environ.get('FC_PORT', '8765'))
+
+
+def resize_coach_window(token):
+    user32 = ctypes.WinDLL('user32', use_last_error=True)
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = (callback_type, wintypes.LPARAM)
+    user32.GetWindowTextW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user32.IsWindowVisible.argtypes = (wintypes.HWND,)
+    user32.IsZoomed.argtypes = (wintypes.HWND,)
+    user32.ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
+    user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+    user32.GetMonitorInfoW.argtypes = (wintypes.HANDLE, ctypes.c_void_p)
+    user32.SetWindowPos.argtypes = (wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT)
+
+    class MonitorInfo(ctypes.Structure):
+        _fields_ = [('size', wintypes.DWORD), ('monitor', wintypes.RECT), ('work', wintypes.RECT), ('flags', wintypes.DWORD)]
+
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        matches = []
+
+        @callback_type
+        def find_window(handle, unused):
+            title = ctypes.create_unicode_buffer(256)
+            window_class = ctypes.create_unicode_buffer(64)
+            if (user32.IsWindowVisible(handle)
+                    and user32.GetWindowTextW(handle, title, len(title))
+                    and user32.GetClassNameW(handle, window_class, len(window_class))
+                    and window_class.value == 'Chrome_WidgetWin_1'
+                    and title.value.startswith(f'CoachWindow-{token}')):
+                matches.append(handle)
+            return True
+
+        user32.EnumWindows(find_window, 0)
+        if len(matches) == 1:
+            handle = matches[0]
+            info = MonitorInfo()
+            info.size = ctypes.sizeof(info)
+            if not user32.GetMonitorInfoW(user32.MonitorFromWindow(handle, 2), ctypes.byref(info)):
+                return
+            width = min(1200, info.work.right - info.work.left)
+            height = min(800, info.work.bottom - info.work.top)
+            left = info.work.left + (info.work.right - info.work.left - width) // 2
+            top = info.work.top + (info.work.bottom - info.work.top - height) // 2
+            if user32.IsZoomed(handle):
+                user32.ShowWindow(handle, 9)
+            user32.SetWindowPos(handle, None, left, top, width, height, 0x0014)
+            return
+        time.sleep(0.1)
+
+
+def open_coach_window(host):
+    candidates = []
+    if os.name == 'nt':
+        import winreg
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+                try:
+                    with winreg.OpenKey(root, r'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe', 0, winreg.KEY_READ | view) as key:
+                        candidates.append(Path(winreg.QueryValueEx(key, None)[0]))
+                except OSError:
+                    pass
+        for name in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'):
+            if os.environ.get(name):
+                candidates.append(Path(os.environ[name]) / 'Google' / 'Chrome' / 'Application' / 'chrome.exe')
+    chrome = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if not chrome:
+        raise ValueError('未找到 Google Chrome，请安装 Chrome 后重试。')
+    token = uuid.uuid4().hex
+    try:
+        subprocess.Popen([str(chrome), '--new-window', '--window-size=1200,800', f'http://{host}/?coach=1&window={token}'], close_fds=True)
+    except OSError as exc:
+        raise ValueError('无法启动 Chrome，请检查浏览器安装。') from exc
+    threading.Thread(target=resize_coach_window, args=(token,), daemon=True).start()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -58,6 +140,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, {'player': data_source.fetch_player(identifier)})
             except ValueError as exc:
                 return self.respond(400, {'error': str(exc)})
+        if parsed.path == '/api/conversations':
+            return self.respond(200, {'conversations': conversations.list_conversations()})
+        if parsed.path == '/api/conversation':
+            try:
+                return self.respond(200, {'conversation': conversations.get(parse_qs(parsed.query).get('id', [''])[0])})
+            except ValueError as exc:
+                return self.respond(400, {'error': str(exc)})
         if parsed.path == '/api/config':
             return self.respond(200, agent.configuration_status())
         if parsed.path == '/api/secrets':
@@ -94,10 +183,13 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError('请求格式无效。')
             path = urlparse(self.path).path
-            if path in ('/api/secrets', '/api/sync/export', '/api/sync/import'):
+            if path in ('/api/coach-window', '/api/secrets', '/api/sync/export', '/api/sync/import', '/api/conversation/create', '/api/conversation/rename', '/api/conversation/delete', '/api/conversation/reset', '/api/conversation/stop', '/api/conversation/chat'):
                 if self.headers.get('Origin') != 'http://' + self.headers.get('Host', '').lower():
-                    return self.respond(403, {'error': '设置操作需要本机同源页面。'})
-            if path == '/api/secrets':
+                    return self.respond(403, {'error': '此操作需要本机同源页面。'})
+            if path == '/api/coach-window':
+                open_coach_window(self.headers.get('Host', '').lower())
+                result = {'ok': True}
+            elif path == '/api/secrets':
                 provider = body.get('provider')
                 if body.get('action') == 'save':
                     result = secrets.save(provider, body.get('key'))
@@ -130,6 +222,32 @@ class Handler(BaseHTTPRequestHandler):
                 result = storage.save_squad(body)
             elif path == '/api/vision':
                 result = {'players': vision.recognize(body.get('image'), body.get('mode', 'local'))}
+            elif path == '/api/conversation/create':
+                result = {'conversation': conversations.create()}
+            elif path == '/api/conversation/rename':
+                result = {'conversation': conversations.rename(body.get('id'), body.get('title'))}
+            elif path == '/api/conversation/delete':
+                conversations.delete(body.get('id'))
+                result = {'deleted': True}
+            elif path == '/api/conversation/reset':
+                result = {'conversation': conversations.reset_context(body.get('id'))}
+            elif path == '/api/conversation/stop':
+                result = {'conversation': conversations.stop_waiting(body.get('id'))}
+            elif path == '/api/conversation/chat':
+                identifier = body.get('id')
+                mode = body.get('mode', 'local')
+                request_id, messages = conversations.start(identifier, body.get('message'), mode)
+                try:
+                    reply = agent.chat(summarize(storage.get_squad(), body.get('salary_cap')), messages, mode)
+                    error = None
+                except ValueError as exc:
+                    reply, error = None, str(exc)
+                except Exception:
+                    reply, error = None, '本地服务发生错误，请重试。'
+                conversation = conversations.finish(identifier, request_id, reply=reply, error=error)
+                if conversation is None:
+                    raise ValueError('已结束等待，本次回复未保存。')
+                result = {'conversation': conversation, 'failed': bool(error)}
             elif path == '/api/chat':
                 result = {'reply': agent.chat(summarize(storage.get_squad(), body.get('salary_cap')), body.get('messages'), body.get('mode', 'local'))}
             else:
