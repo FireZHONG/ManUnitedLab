@@ -81,7 +81,7 @@ def reset_context(value):
         return get_from(connection, value)
 
 
-def start(value, text, mode):
+def start(value, text, mode, snapshot):
     identifier(value)
     if not isinstance(text, str) or not text.strip() or len(text.strip()) > 5000:
         raise ValueError('请输入 1–5000 个字符的问题。')
@@ -98,12 +98,13 @@ def start(value, text, mode):
         if len(messages) >= 1000:
             raise ValueError('该对话已达到消息数量上限，请新建对话。')
         generation = conversation['generation'] + (1 if conversation['mode'] and conversation['mode'] != mode else 0)
-        messages.append({'role': 'user', 'content': text, 'mode': mode, 'generation': generation, 'status': 'pending'})
+        previous = next((item.get('squad_snapshot') for item in reversed(messages) if item.get('generation') == generation and item.get('role') == 'user' and item.get('status') == 'complete'), None)
+        messages.append({'role': 'user', 'content': text, 'mode': mode, 'generation': generation, 'status': 'pending', 'squad_snapshot': snapshot})
         title = text.replace('\n', ' ')[:40] if not conversation['messages'][:-1] and conversation['title'] == '新对话' else conversation['title']
         connection.execute('UPDATE conversations SET title = ?, updated_at = ?, generation = ?, mode = ?, pending = ?, messages = ? WHERE id = ?',
                            (title, now(), generation, mode, request_id, json.dumps(messages, ensure_ascii=False), value))
         context = [{'role': item['role'], 'content': item['content']} for item in messages if item['generation'] == generation and item.get('status') in ('complete', 'pending') and item['role'] in ('user', 'assistant')]
-    return request_id, context
+    return request_id, context, previous
 
 
 def finish(value, request_id, reply=None, error=None):
@@ -116,6 +117,11 @@ def finish(value, request_id, reply=None, error=None):
         messages = conversation['messages']
         pending_message = messages[-1]
         pending_message['status'] = 'failed' if error else 'complete'
+        if error:
+            pending_message.pop('squad_snapshot', None)
+        else:
+            for item in messages[:-1]:
+                item.pop('squad_snapshot', None)
         messages.append({'role': 'error' if error else 'assistant', 'content': error or reply, 'mode': pending_message['mode'], 'generation': pending_message['generation'], 'status': 'failed' if error else 'complete'})
         connection.execute('UPDATE conversations SET pending = NULL, updated_at = ?, messages = ? WHERE id = ?', (now(), json.dumps(messages, ensure_ascii=False), value))
         return get_from(connection, value)
@@ -130,6 +136,7 @@ def stop_waiting(value):
         if row[6]:
             messages = conversation['messages']
             messages[-1]['status'] = 'failed'
+            messages[-1].pop('squad_snapshot', None)
             messages.append({'role': 'error', 'content': '已结束等待；原请求可能仍在服务商处理，结果不会保存。', 'mode': conversation['mode'], 'generation': conversation['generation'], 'status': 'failed'})
             connection.execute('UPDATE conversations SET pending = NULL, updated_at = ?, messages = ? WHERE id = ?', (now(), json.dumps(messages, ensure_ascii=False), value))
         return get_from(connection, value)

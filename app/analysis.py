@@ -26,6 +26,39 @@ TEAM_TACTICS_MAPPING = {
 }
 
 
+def conversation_snapshot(summary):
+    def players(entries):
+        fields = ('slot', 'position', 'name', 'season', 'enhancement', 'player_id', 'personal_tactics_user_entered')
+        return {entry['slot']: {field: entry[field] for field in fields if field in entry} for entry in entries}
+
+    return {
+        'formation': summary['formation'],
+        'players': players(summary['players']),
+        'substitutes': players(summary['substitutes']),
+        'team_tactics': summary['team_tactics_user_entered'],
+    }
+
+
+def conversation_changes(previous, current):
+    if not isinstance(previous, dict) or not all(key in previous for key in ('formation', 'players', 'substitutes', 'team_tactics')):
+        return {'status': 'unknown'}
+    changes = {}
+    for key in ('formation', 'team_tactics'):
+        if previous[key] != current[key]:
+            changes[key] = {'before': previous[key], 'after': current[key]}
+    for key in ('players', 'substitutes'):
+        if not isinstance(previous[key], dict):
+            return {'status': 'unknown'}
+        slots = {}
+        for slot in sorted(previous[key].keys() | current[key].keys()):
+            before, after = previous[key].get(slot), current[key].get(slot)
+            if before != after:
+                slots[slot] = {'before': before, 'after': after}
+        if slots:
+            changes[key] = slots
+    return {'status': 'changed' if changes else 'unchanged', 'changes': changes}
+
+
 def summarize(squad, salary_cap=None):
     if salary_cap is not None and (type(salary_cap) is not int or not 1 <= salary_cap <= 100000):
         raise ValueError('工资帽必须为 1 至 100000 的整数或未设置。')

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from app import agent, conversations, data_source, secrets, storage, sync, vision
-from app.analysis import summarize
+from app.analysis import conversation_changes, conversation_snapshot, summarize
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / 'static'
@@ -236,9 +236,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/conversation/chat':
                 identifier = body.get('id')
                 mode = body.get('mode', 'local')
-                request_id, messages = conversations.start(identifier, body.get('message'), mode)
+                summary = summarize(storage.get_squad(), body.get('salary_cap'))
+                snapshot = conversation_snapshot(summary)
+                request_id, messages, previous = conversations.start(identifier, body.get('message'), mode, snapshot)
                 try:
-                    reply = agent.chat(summarize(storage.get_squad(), body.get('salary_cap')), messages, mode)
+                    reply = agent.chat(summary, messages, mode, conversation_changes(previous, snapshot))
                     error = None
                 except ValueError as exc:
                     reply, error = None, str(exc)
