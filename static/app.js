@@ -13,6 +13,9 @@ if (isCoachWindow) {
 }
 const modelModes = ['openai', 'deepseek', 'online', 'local'];
 const modelStorageKey = 'fc-online-model-mode';
+const webSearchStorageKey = 'fc-online-web-search';
+let webSearchEnabled = false;
+try { webSearchEnabled = localStorage.getItem(webSearchStorageKey) === 'true'; } catch (error) { webSearchEnabled = false; }
 let modelStorageAvailable = true;
 function savedModelMode() {
   try {
@@ -1381,7 +1384,41 @@ function renderMarkdown(value) {
   }
   return root;
 }
-function appendMessage(role, content, status) {
+function renderUsage(usage, mode) {
+  if (!usage || !Array.isArray(usage.calls)) return null;
+  const details = document.createElement('details');
+  details.className = 'chat-usage';
+  const summary = document.createElement('summary');
+  summary.textContent = `本轮用量 · ${usage.calls.length} 次请求尝试`;
+  details.append(summary);
+  const line = (text) => {
+    const element = document.createElement('div');
+    element.textContent = text;
+    details.append(element);
+  };
+  const date = (value) => Number.isFinite(value) && !Number.isNaN(new Date(value).getTime()) ? new Date(value).toLocaleString('zh-CN') : '未知';
+  const value = (number) => Number.isSafeInteger(number) && number >= 0 ? number.toLocaleString('zh-CN') : '未返回';
+  line(`发起时间：${date(usage.started_at)} · 来源：${mode || '未知'}`);
+  if (!usage.calls.length) line('未发出模型请求；模型名称和 token 用量不可用。');
+  if (usage.calls.length) {
+    const total = (field) => {
+      const known = usage.calls.map((call) => call[field]).filter((number) => Number.isSafeInteger(number) && number >= 0);
+      if (!known.length) return '未返回';
+      const sum = known.reduce((result, number) => result + number, 0);
+      return Number.isSafeInteger(sum) ? `${sum.toLocaleString('zh-CN')}${known.length < usage.calls.length ? '（部分）' : ''}` : '超出显示范围';
+    };
+    line(`本轮合计：输入 ${total('input_tokens')} · 输出 ${total('output_tokens')} · 总计 ${total('total_tokens')} · 缓存命中 ${total('cache_hit_tokens')} · 缓存未命中 ${total('cache_miss_tokens')}`);
+  }
+  usage.calls.forEach((call, index) => {
+    const status = call.status === 'responded' ? '已收到响应' : call.status === 'unavailable' ? '未收到可用响应' : '等待或未完成';
+    line(`请求 ${index + 1}：${date(call.started_at)} · 模型：${call.model || '未知'} · ${status}`);
+    line(`输入 ${value(call.input_tokens)} · 输出 ${value(call.output_tokens)} · 总计 ${value(call.total_tokens)} · 缓存命中 ${value(call.cache_hit_tokens)} · 缓存未命中 ${value(call.cache_miss_tokens)}`);
+  });
+  if (usage.calls.length) line('仅显示服务实际返回的用量；未返回不等于零，费用以服务商账单为准。');
+  return details;
+}
+
+function appendMessage(role, content, status, usage, mode) {
   const intro = $('.coach-intro');
   if (intro) intro.hidden = true;
   const node = document.createElement('div');
@@ -1410,6 +1447,10 @@ function appendMessage(role, content, status) {
     const text = document.createElement('p');
     text.textContent = content;
     node.append(text);
+    if (role === 'user') {
+      const usageDetails = renderUsage(usage, mode);
+      if (usageDetails) node.append(usageDetails);
+    }
   }
   $('#chat-area').insertBefore(node, $('#chat-waiting'));
   $('#chat-area').scrollTop = $('#chat-area').scrollHeight;
@@ -1440,7 +1481,7 @@ function renderConversation() {
   $('#chat-area').querySelectorAll('.chat-message').forEach((node) => node.remove());
   const messages = state.conversation?.messages || [];
   $('.coach-intro').hidden = Boolean(messages.length);
-  for (const item of messages) appendMessage(item.role, item.content, item.status);
+  for (const item of messages) appendMessage(item.role, item.content, item.status, item.usage, item.mode);
   updateConversationControls();
   $('#chat-area').scrollTop = $('#chat-area').scrollHeight;
 }
@@ -1520,6 +1561,7 @@ async function sendChat(message) {
   if (state.busy || chatChangingMode || !state.conversation || !message.trim()) return;
   const clean = message.trim();
   const identifier = state.conversation.id;
+  const requestWebSearch = state.mode === 'deepseek' && state.config?.deepseek?.web_search === true && webSearchEnabled;
   const serial = ++chatRequestSerial;
   state.busy = true;
   chatCallActive = true;
@@ -1536,12 +1578,13 @@ async function sendChat(message) {
     } catch (error) {
       chatSalaryCap = null;
     }
-    const result = await post('/api/conversation/chat', { id: identifier, message: clean, mode: state.mode, salary_cap: chatSalaryCap });
+    const result = await post('/api/conversation/chat', { id: identifier, message: clean, mode: state.mode, salary_cap: chatSalaryCap, web_search: requestWebSearch });
     if (serial !== chatRequestSerial) return;
     state.conversation = result.conversation;
     state.busy = false;
     if (result.failed && !$('#chat-input').value) $('#chat-input').value = clean;
     renderConversation();
+    if (result.web_info) showWebInfo(result.web_info);
     await refreshConversationList().catch((error) => notify(error.message));
   } catch (error) {
     if (serial !== chatRequestSerial) return;
@@ -1569,18 +1612,67 @@ async function sendChat(message) {
     }
   }
 }
+function showWebInfo(info) {
+  const bubble = [...$('#chat-area').querySelectorAll('.chat-message.assistant .chat-bubble')].at(-1);
+  if (!bubble) return;
+  const container = document.createElement('div');
+  container.className = 'web-citations';
+  const status = document.createElement('strong');
+  status.textContent = info.failed ? '联网调用有失败，结果可能不完整。' : info.completed ? '本轮使用了联网工具。' : '本轮未发生联网搜索或链接读取。';
+  container.append(status);
+  if (info.citations?.length) {
+    for (const citation of info.citations) {
+      const link = document.createElement('a');
+      link.href = citation.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = citation.title || citation.url;
+      const excerpt = document.createElement('span');
+      excerpt.textContent = `对应回答：${citation.excerpt}`;
+      container.append(link, excerpt);
+    }
+  } else if (info.completed) {
+    const note = document.createElement('span');
+    note.textContent = '服务未返回可展示的引用。';
+    container.append(note);
+  }
+  const note = document.createElement('span');
+  note.textContent = '联网状态和引用仅临时显示，刷新或切换对话后不保留。';
+  container.append(note);
+  bubble.append(container);
+}
 function renderModel() {
   const local = state.mode === 'local';
   const provider = { openai: 'OpenAI', deepseek: 'DeepSeek', online: '所配置的在线服务' }[state.mode];
   const config = state.config?.[state.mode];
   $('#model-mode').value = state.mode;
   $('#model-mode').disabled = state.busy || state.recognizing || chatChangingMode;
+  const webSupported = state.mode === 'deepseek' && state.config?.deepseek?.web_search === true;
+  $('#web-search').disabled = !webSupported || chatChangingMode;
+  $('#web-search').checked = webSupported && webSearchEnabled;
+  $('#web-search-state').textContent = !state.config ? '检查模型中' : webSupported ? (webSearchEnabled ? '开启' : '关闭') : '当前模型不支持联网搜索';
+  $('#web-search-warning').hidden = !(webSupported && webSearchEnabled);
   $('#model-status').textContent = !config ? '检查配置中' : config.chat ? (local ? '本地已配置 · 未验证' : '在线已配置 · 未验证') : '模型未配置';
   $('#model-status').classList.toggle('configured', Boolean(config?.chat));
   $('#model-hint').textContent = local ? '连接本机 Ollama；如使用 Ollama 云模型，阵容和战术等数据仍可能发送到远程。' : `使用 ${provider}：问题、阵容和战术摘要及主动发送的截图会传给该服务，可能产生费用。` + (config && !config.vision ? ' 视觉模型未配置。' : ' 模型能力和余额需自行确认。');
-  $('#chat-privacy').textContent = local ? '问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料将发送至本机 Ollama；使用云模型时可能传至远程。' : `问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料将发送给 ${provider}，可能产生额外费用。`;
+  $('#chat-privacy').textContent = local ? '问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料及本机知识库命中内容将发送至本机 Ollama；使用云模型时可能传至远程。' : `问题、对话及已保存的阵容、战术和当前浏览器工资帽、按需查询的本地球员资料及本机知识库命中内容将发送给 ${provider}，可能产生额外费用。`;
   $('#vision-privacy').textContent = local ? '当前使用本机 Ollama。点击发送后才会传送截图；使用云模型时可能传至远程。识别结果需要逐项确认。' : `当前使用 ${provider}。点击发送后截图将传给该服务；识别结果需要逐项确认。`;
 }
+$('#web-search').addEventListener('change', (event) => {
+  webSearchEnabled = event.target.checked;
+  try {
+    localStorage.setItem(webSearchStorageKey, String(webSearchEnabled));
+  } catch (error) {
+    notify('浏览器存储不可用，联网搜索开关在重启后可能恢复关闭。');
+  }
+  renderModel();
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === webSearchStorageKey || event.key === null) {
+    try { webSearchEnabled = localStorage.getItem(webSearchStorageKey) === 'true'; } catch (error) { webSearchEnabled = false; }
+    renderModel();
+  }
+});
 $('#model-mode').addEventListener('change', async (event) => {
   const nextMode = event.target.value;
   if (nextMode === state.mode) return;

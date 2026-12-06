@@ -236,11 +236,21 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/conversation/chat':
                 identifier = body.get('id')
                 mode = body.get('mode', 'local')
+                web_search = body.get('web_search', False)
+                if not isinstance(web_search, bool):
+                    raise ValueError('联网搜索开关状态无效。')
+                if web_search and not agent.web_search_supported(mode):
+                    raise ValueError('当前模型不支持联网搜索。')
                 summary = summarize(storage.get_squad(), body.get('salary_cap'))
                 snapshot = conversation_snapshot(summary)
                 request_id, messages, previous = conversations.start(identifier, body.get('message'), mode, snapshot)
+                usage_recorder = conversations.UsageRecorder(identifier, request_id)
+                web_info = {}
                 try:
-                    reply = agent.chat(summary, messages, mode, conversation_changes(previous, snapshot))
+                    if web_search:
+                        reply = agent.chat(summary, messages, mode, conversation_changes(previous, snapshot), web_search=True, web_info=web_info, usage_recorder=usage_recorder)
+                    else:
+                        reply = agent.chat(summary, messages, mode, conversation_changes(previous, snapshot), usage_recorder=usage_recorder)
                     error = None
                 except ValueError as exc:
                     reply, error = None, str(exc)
@@ -250,6 +260,8 @@ class Handler(BaseHTTPRequestHandler):
                 if conversation is None:
                     raise ValueError('已结束等待，本次回复未保存。')
                 result = {'conversation': conversation, 'failed': bool(error)}
+                if web_search and not error:
+                    result['web_info'] = web_info
             elif path == '/api/chat':
                 result = {'reply': agent.chat(summarize(storage.get_squad(), body.get('salary_cap')), body.get('messages'), body.get('mode', 'local'))}
             else:

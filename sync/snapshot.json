@@ -503,13 +503,27 @@
       ],
       "data_note": "第三方中文站数据，非国服官方实时数据；未计算强化及队套加成。",
       "description": "Sir Bobby Charlton（Warriors of Glory），出生于1937年10月11日，现年89岁，是一名英格兰职业足球运动员，司职攻击型中场，效力于 Warriors of Glory 俱乐部（联赛：World League）。他的总评(OVR)为121，花式技巧为★★★★☆。他左右脚均衡（逆足 5）。其身高173厘米，体重72公斤，体型普通，身披 9 号球衣。  他的主要能力值包括：体力 127、冷静 126、长传 126、射门力量 126、远射 125、侵略性 124。",
-      "fetched_at": "2026-11-27T01:55:25.285245+00:00",
+      "fetched_at": "2026-12-05T07:03:40.107878+00:00",
       "height_cm": 173,
       "id": "aavgooagl",
       "left_foot": 5,
       "name": "Sir Bobby Charlton",
       "ovr": 121,
       "position": "攻击型中场",
+      "position_ovrs": {
+        "cam": 118,
+        "cb": 106,
+        "cdm": 114,
+        "cf": 117,
+        "cm": 118,
+        "gk": 36,
+        "ovr": 118,
+        "rb": 110,
+        "rm": 118,
+        "rw": 117,
+        "rwb": 112,
+        "st": 114
+      },
       "preferred_foot": "left",
       "profile": {
         "age": "89",
@@ -36595,9 +36609,9 @@
             }
           ]
         },
-        "player_id": "aavydrwrb",
+        "player_id": "aavgooagl",
         "position": "LW",
-        "season": "Football Association Champions"
+        "season": "Warriors of Glory"
       },
       {
         "key": "ST",
@@ -36673,7 +36687,7 @@
           "instructions": [
             {
               "code": "AS",
-              "value": 1
+              "value": 0
             },
             {
               "code": "DP",
@@ -36681,7 +36695,7 @@
             },
             {
               "code": "IN",
-              "value": 1
+              "value": 0
             },
             {
               "code": "PF",

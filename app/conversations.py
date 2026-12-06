@@ -99,12 +99,67 @@ def start(value, text, mode, snapshot):
             raise ValueError('该对话已达到消息数量上限，请新建对话。')
         generation = conversation['generation'] + (1 if conversation['mode'] and conversation['mode'] != mode else 0)
         previous = next((item.get('squad_snapshot') for item in reversed(messages) if item.get('generation') == generation and item.get('role') == 'user' and item.get('status') == 'complete'), None)
-        messages.append({'role': 'user', 'content': text, 'mode': mode, 'generation': generation, 'status': 'pending', 'squad_snapshot': snapshot})
+        messages.append({'role': 'user', 'content': text, 'mode': mode, 'generation': generation, 'status': 'pending', 'squad_snapshot': snapshot,
+                         'usage': {'id': request_id, 'started_at': now(), 'calls': []}})
         title = text.replace('\n', ' ')[:40] if not conversation['messages'][:-1] and conversation['title'] == '新对话' else conversation['title']
         connection.execute('UPDATE conversations SET title = ?, updated_at = ?, generation = ?, mode = ?, pending = ?, messages = ? WHERE id = ?',
                            (title, now(), generation, mode, request_id, json.dumps(messages, ensure_ascii=False), value))
         context = [{'role': item['role'], 'content': item['content']} for item in messages if item['generation'] == generation and item.get('status') in ('complete', 'pending') and item['role'] in ('user', 'assistant')]
     return request_id, context, previous
+
+
+class UsageRecorder:
+    def __init__(self, conversation_id, request_id):
+        self.conversation_id = identifier(conversation_id)
+        self.request_id = identifier(request_id)
+
+    def update(self, change):
+        with storage.connect() as connection:
+            connection.execute('BEGIN IMMEDIATE')
+            row = connection.execute('SELECT messages FROM conversations WHERE id = ?', (self.conversation_id,)).fetchone()
+            if not row:
+                return None
+            messages = json.loads(row[0])
+            entry = next((item.get('usage') for item in reversed(messages) if isinstance(item.get('usage'), dict) and item['usage'].get('id') == self.request_id), None)
+            if entry is None:
+                return None
+            result = change(entry)
+            connection.execute('UPDATE conversations SET messages = ? WHERE id = ?', (json.dumps(messages, ensure_ascii=False), self.conversation_id))
+            return result
+
+    def start_call(self, model):
+        safe_model = model if isinstance(model, str) and len(model) <= 256 and re.fullmatch(r'[A-Za-z0-9._:/-]+', model) and not model.lower().startswith(('sk-', 'sk_')) else None
+
+        def add(entry):
+            entry['calls'].append({'started_at': now(), 'model': safe_model, 'status': 'pending'})
+            return len(entry['calls']) - 1
+
+        return self.update(add)
+
+    def finish_call(self, index, result):
+        if index is None:
+            return
+        usage = result.get('usage') if isinstance(result, dict) else None
+        usage = usage if isinstance(usage, dict) else {}
+        details = usage.get('prompt_tokens_details')
+        details = details if isinstance(details, dict) else {}
+
+        def number(value):
+            return value if type(value) is int and 0 <= value <= 9007199254740991 else None
+
+        values = {
+            'input_tokens': number(usage.get('prompt_tokens', usage.get('input_tokens'))),
+            'output_tokens': number(usage.get('completion_tokens', usage.get('output_tokens'))),
+            'total_tokens': number(usage.get('total_tokens')),
+            'cache_hit_tokens': number(usage.get('prompt_cache_hit_tokens', details.get('cached_tokens'))),
+            'cache_miss_tokens': number(usage.get('prompt_cache_miss_tokens')),
+        }
+
+        def finish(entry):
+            if 0 <= index < len(entry['calls']):
+                entry['calls'][index].update({'status': 'responded' if result is not None else 'unavailable', 'finished_at': now(), **values})
+
+        self.update(finish)
 
 
 def finish(value, request_id, reply=None, error=None):

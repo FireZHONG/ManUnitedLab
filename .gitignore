@@ -1,4 +1,5 @@
 data/
+knowledge/
 __pycache__/
 *.pyc
 .env
