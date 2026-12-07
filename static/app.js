@@ -249,6 +249,7 @@ CTR|Captain Tsubasa: Rising Young Champions|194
 CTT|Captain Tsubasa: Tiger Wing Showdown|197
 CTK|Captain Tsubasa: Kickoff on the Green|198`.trim().split('\n').map((line) => line.split('|'));
 const seasonBadges = new Map(seasonBadgeData.flatMap(([short, name, index]) => [[short.toLowerCase(), Number(index)], [name.toLowerCase(), Number(index)]]));
+const seasonSearchAliases = new Map(seasonBadgeData.flatMap(([short, name]) => [[short.toLowerCase(), name.toLowerCase()], [name.toLowerCase(), short.toLowerCase()]]));
 
 async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
@@ -350,17 +351,31 @@ function seasonBadge(season) {
   badge.append(image);
   return badge;
 }
+function seasonDisplay(season) {
+  const name = String(season || '').trim() || '未知赛季';
+  const display = document.createElement('span');
+  display.className = 'season-display';
+  display.setAttribute('role', 'img');
+  display.setAttribute('aria-label', `赛季：${name}`);
+  display.title = `赛季：${name}`;
+  const text = document.createElement('span');
+  text.className = 'season-text';
+  text.setAttribute('aria-hidden', 'true');
+  text.textContent = name;
+  display.append(seasonBadge(season), text);
+  return display;
+}
 function playerPosition(position) {
   const value = String(position || '').trim();
-  const normalized = value.toUpperCase();
+  const normalized = pickerPositionAbbreviation(value);
   const groups = {
-    forward: ['ST', 'LS', 'RS', 'CF', 'LF', 'RF', 'LW', 'RW', '前锋', '中锋', '影锋', '左边锋', '右边锋'],
-    midfield: ['CAM', 'LAM', 'RAM', 'CM', 'LCM', 'RCM', 'CDM', 'LDM', 'RDM', 'LM', 'RM', '前腰', '中场', '中前卫', '后腰', '左前卫', '右前卫'],
-    defense: ['CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB', 'SW', '后卫', '中后卫', '左后卫', '右后卫', '左边后卫', '右边后卫', '清道夫'],
-    goalkeeper: ['GK', '门将', '守门员'],
+    forward: ['ST', 'LS', 'RS', 'LST', 'RST', 'CF', 'LF', 'RF', 'LW', 'RW', 'FW'],
+    midfield: ['CAM', 'LAM', 'RAM', 'CM', 'LCM', 'RCM', 'CDM', 'LDM', 'RDM', 'LM', 'RM'],
+    defense: ['CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB', 'SW', 'DF'],
+    goalkeeper: ['GK'],
   };
   const group = Object.keys(groups).find((key) => groups[key].includes(normalized)) || 'unknown';
-  return `<div class="player-list-position position-${group}" title="位置：${escapeHtml(value || '未知')}">${escapeHtml(value || '—')}</div>`;
+  return `<div class="player-list-position position-${group}" title="位置：${escapeHtml(value || '未知')}">${escapeHtml(normalized || '—')}</div>`;
 }
 function footLabel(player) { return { left: '左脚', right: '右脚' }[player.preferred_foot] || '未知'; }
 let footSpriteProbe;
@@ -438,19 +453,6 @@ function enhancementStyle(value) {
   return { style: 'unknown', label: '卡色未识别' };
 }
 const fullPlayerLevelBonus = 4;
-const manchesterStorageKey = 'fc-online-manchester-eligibility-v1';
-let manchesterStorageAvailable = true;
-function loadManchesterEligibility() {
-  try {
-    const value = JSON.parse(localStorage.getItem(manchesterStorageKey) || '{}');
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(([id, eligible]) => /^[a-z0-9]{5,20}$/.test(id) && typeof eligible === 'boolean'));
-  } catch (error) {
-    manchesterStorageAvailable = false;
-    return {};
-  }
-}
-let manchesterEligibility = loadManchesterEligibility();
 const enhancementOvrBonus = [null, 3, 4, 5, 7, 9, 11, 14, 18, 20, 22, 24, 27, 30];
 const positionOvrKeys = { FW: 'st', SS: 'cf', ST: 'st', LS: 'st', RS: 'st', CF: 'cf', LF: 'cf', RF: 'rf', RW: 'rw', LW: 'rw', CAM: 'cam', LAM: 'cam', RAM: 'cam', CM: 'cm', MF: 'cm', LCM: 'cm', RCM: 'cm', CDM: 'cdm', LDM: 'cdm', RDM: 'cdm', RM: 'rm', LM: 'rm', RB: 'rb', LB: 'rb', RWB: 'rwb', LWB: 'rwb', CB: 'cb', DF: 'cb', LCB: 'cb', RCB: 'cb', SW: 'sw', GK: 'gk' };
 const positionWeights = {
@@ -490,7 +492,7 @@ function comboBonus(item, linked, positionKey, slots, players = state.players) {
   const counts = rule.members.map((member) => identities.filter((value) => value === member).length);
   if (counts.some((count) => count !== 1)) {
     const uncertain = counts.some((count) => count > 1) || slots.some((entry) => entry.name && !players.some((player) => player.id === entry.player_id));
-    return { value: 0, partial: uncertain, explanation: `${rule.name}未激活或成员不确定；仅按已关联的不同首发成员模拟` };
+    return { value: 0, partial: uncertain, explanation: `${rule.name}在当前战术板未激活或成员不确定；此处按已关联的开场球员模拟` };
   }
   const description = Object.entries(rule.attributes).map(([name, value]) => `${name} +${value}`).join('、');
   const weights = positionWeights[positionKey];
@@ -522,22 +524,32 @@ function legionBonus(item, slots) {
   const diamondBonus = level >= 11 ? tier(diamond, 3, 4) : 0;
   return { value, explanation: value ? `${diamondBonus >= value ? '钻石军团' : '金卡军团'} +${value}（按截图估算，同类不叠加）` : '金卡及钻石军团未达门槛；其他强化军团未计算' };
 }
-function manchesterBonus(item, slots, eligibility = manchesterEligibility) {
+function manchesterQualification(player) {
+  if (!player) return undefined;
+  const normalize = (name) => String(name || '').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
+  const aliases = new Set(['曼联', '曼聯', '曼彻斯特联', '曼徹斯特聯', '曼彻斯特联队', '曼徹斯特聯隊', 'manchesterunited', 'manchesterunitedfc', 'manunited', 'manutd']);
+  if (aliases.has(normalize(player.club))) return true;
+  if (!Array.isArray(player.club_career) || !player.club_career.length) return undefined;
+  if (player.club_career.some((entry) => aliases.has(normalize(entry?.team)))) return true;
+  if (player.club_career.some((entry) => typeof entry?.team !== 'string' || !entry.team.trim())) return undefined;
+  return false;
+}
+function manchesterBonus(item, slots, players = state.players) {
   const filled = slots.filter((entry) => entry.name);
   const ids = filled.map((entry) => entry.player_id).filter(Boolean);
   if (new Set(ids).size !== ids.length) return { value: 0, partial: true, explanation: '首发存在重复球员卡，曼联队套人数未知' };
-  const qualification = (id) => id && Object.hasOwn(eligibility, id) ? eligibility[id] : undefined;
+  const qualification = (id) => manchesterQualification(id ? players.find((player) => player.id === id) : null);
   const current = qualification(item.player_id);
-  if (current === false) return { value: 0, explanation: '此卡已标记为不适用曼联队套' };
-  if (current !== true) return { value: 0, partial: true, explanation: '此卡的曼联队套资格未确认，队套加成未计入' };
+  if (current === false) return { value: 0, explanation: '俱乐部经历未列出曼联，此卡不计入曼联队套' };
+  if (current !== true) return { value: 0, partial: true, explanation: '此卡的曼联经历未知，队套加成未计入；可刷新球员资料' };
   const confirmed = filled.filter((entry) => qualification(entry.player_id) === true).length;
   const unknown = filled.filter((entry) => qualification(entry.player_id) === undefined).length;
   const tier = (count) => count >= 11 ? 4 : count >= 10 ? 3 : count >= 8 ? 2 : count >= 3 ? 1 : 0;
   const level = tier(confirmed);
-  if (level !== tier(confirmed + unknown)) return { value: 0, partial: true, explanation: `曼联队套已确认 ${confirmed} 人，另有 ${unknown} 人资格未知，门槛及加成待确认` };
+  if (level !== tier(confirmed + unknown)) return { value: 0, partial: true, explanation: `曼联经历已识别 ${confirmed} 人，另有 ${unknown} 人经历未知，门槛及加成待确认` };
   const bonus = [0, 1, 3, 3, 4][level];
   const details = level >= 3 ? '；对抗 +2、头球 +1 未计入总评' : '';
-  return { value: bonus, explanation: `曼联队套${level ? ` ${level} 级` : '未达门槛'}（已确认 ${confirmed} 人），全能力 +${bonus}${details}，按用户截图估算` };
+  return { value: bonus, explanation: `曼联队套${level ? ` ${level} 级` : '未达门槛'}（识别 ${confirmed} 人${unknown ? `，${unknown} 人经历未知` : ''}），全能力 +${bonus}${details}，依据俱乐部经历和用户截图估算` };
 }
 function estimateRating(item, linked, positionKey, positionLabel, legion = null, team = null, combo = null) {
   const level = enhancementLevel(item.level);
@@ -570,9 +582,11 @@ function estimateSubstituteRating(item, linked) {
 let enhancementTarget = null;
 let enhancementAnchor = null;
 function updateEnhancementButton(button, item, style) {
+  const level = enhancementLevel(item.level);
+  const display = level == null ? (item.level || '—') : `+${level}`;
   button.className = `pitch-level enhancement-button ${style.style}`;
-  button.textContent = item.level || '—';
-  button.setAttribute('aria-label', `${item.key} ${item.name}，强化 ${item.level || '未设置'}，点击修改`);
+  button.textContent = display;
+  button.setAttribute('aria-label', `${item.key} ${item.name}，强化 ${display === '—' ? '未设置' : display}，点击修改`);
 }
 function enhancementButton(item, style) {
   const button = document.createElement('button');
@@ -749,7 +763,7 @@ function renderBench() {
     const { linked, rating, position, salary, levelStyle, ratingText, description } = benchPlayerInfo(item);
     button.setAttribute('aria-label', description);
     button.title = description;
-    button.innerHTML = item.name ? `<span class="bench-slot">${escapeHtml(item.key)} · ${escapeHtml(position)}</span><span class="bench-main"><span class="bench-portrait-slot"></span><span class="bench-metrics"><span class="bench-rating-label">${escapeHtml(rating.label)}</span><span class="bench-rating">${escapeHtml(ratingText)}</span><span class="bench-salary">工资 ${escapeHtml(salary)}</span></span></span><strong class="bench-name">${escapeHtml(item.name)}</strong><span class="bench-meta"><span class="pitch-season bench-season"><span class="bench-season-icon"></span><span class="pitch-season-text">${escapeHtml(item.season || '未知赛季')}</span></span></span>${item.position ? `<small>已选位置 ${escapeHtml(item.position)}</small>` : ''}` : `<span class="bench-slot">${escapeHtml(item.key)}</span><strong class="bench-empty">＋ 添加球员</strong><small>选择席位关联球员</small>`;
+    button.innerHTML = item.name ? `<span class="bench-slot">${escapeHtml(item.key)} · ${escapeHtml(position)}</span><span class="bench-main"><span class="bench-portrait-slot"></span><span class="bench-metrics"><span class="bench-rating-label">${escapeHtml(rating.label)}</span><span class="bench-rating">${escapeHtml(ratingText)}</span><span class="bench-salary">工资 ${escapeHtml(salary)}</span></span></span>${item.position ? `<small>已选位置 ${escapeHtml(item.position)}</small>` : ''}<span class="bench-meta"><span class="pitch-season bench-season"><span class="bench-season-icon"></span><span class="pitch-season-text">${escapeHtml(item.season || '未知赛季')}</span></span><strong class="bench-name">${escapeHtml(item.name)}</strong></span>` : `<span class="bench-slot">${escapeHtml(item.key)}</span><strong class="bench-empty">＋ 添加球员</strong><small>选择席位关联球员</small>`;
     if (item.name) {
       button.querySelector('.bench-portrait-slot').append(playerPortrait(linked || { name: item.name }, true));
       button.querySelector('.bench-season-icon').replaceWith(seasonBadge(item.season));
@@ -837,7 +851,13 @@ function renderEditor() {
 function renderLinkedPlayer() {
   const selected = slot();
   const linked = playerById(selected.player_id);
-  $('#linked-player').textContent = linked ? `已关联：${linked.name} · ${linked.season} · 数据源总评 ${linked.ovr ?? '未知'}` : '尚未关联球员数据';
+  const linkedDisplay = $('#linked-player');
+  if (linked) {
+    linkedDisplay.innerHTML = `已关联：<span class="linked-season-slot"></span> ${escapeHtml(linked.name)} · 数据源总评 ${escapeHtml(linked.ovr ?? '未知')}`;
+    linkedDisplay.querySelector('.linked-season-slot').replaceWith(seasonDisplay(linked.season));
+  } else {
+    linkedDisplay.textContent = '尚未关联球员数据';
+  }
   const explanation = $('#slot-rating-explanation');
   const rating = selected.name ? (isSubstitute(selected) ? estimateSubstituteRating(selected, linked) : estimatePitchRating(selected, linked)) : null;
   const ratingText = rating ? `${rating.label}：${rating.explanation}` : '';
@@ -943,7 +963,7 @@ function readTeamTactics() {
 async function saveSquad(candidate, resetEditor = true, enhancementKey = null) {
   if (state.saving) throw new Error('正在保存阵容，请稍候。');
   state.saving = true;
-  document.querySelectorAll('#editor input, #editor select, #editor button, #team-tactics input, #team-tactics select, #team-tactics textarea, #team-tactics button, #player-picker input, #player-picker button, #enhancement-dialog select, #enhancement-dialog button').forEach((element) => { element.disabled = true; });
+  document.querySelectorAll('#editor input, #editor select, #editor button, #team-tactics input, #team-tactics select, #team-tactics textarea, #team-tactics button, #player-picker input, #player-picker select, #player-picker button, #enhancement-dialog select, #enhancement-dialog button').forEach((element) => { element.disabled = true; });
   try {
     state.squad = await post('/api/squad', candidate);
     if (enhancementKey) refreshEnhancementDisplay(enhancementKey);
@@ -951,7 +971,7 @@ async function saveSquad(candidate, resetEditor = true, enhancementKey = null) {
     if (resetEditor) renderEditor();
   } finally {
     state.saving = false;
-    document.querySelectorAll('#editor input, #editor select, #editor button, #team-tactics input, #team-tactics select, #team-tactics textarea, #team-tactics button, #player-picker input, #player-picker button, #enhancement-dialog select, #enhancement-dialog button').forEach((element) => { element.disabled = false; });
+    document.querySelectorAll('#editor input, #editor select, #editor button, #team-tactics input, #team-tactics select, #team-tactics textarea, #team-tactics button, #player-picker input, #player-picker select, #player-picker button, #enhancement-dialog select, #enhancement-dialog button').forEach((element) => { element.disabled = false; });
     renderPlayers();
   }
 }
@@ -965,95 +985,6 @@ async function saveEditor() {
   await saveSquad(candidate);
   notify(isSubstitute(selected) ? '替补球员已保存。' : '球员和个人战术已保存。');
 }
-let manchesterDialogVersion = null;
-let manchesterDialogValues = [];
-function manchesterIsDirty() {
-  return $('#manchester-dialog').open && Array.from($('#manchester-list').querySelectorAll('select')).some((select, index) => select.value !== manchesterDialogValues[index]);
-}
-function closeManchesterDialog() {
-  if (manchesterIsDirty() && !window.confirm('队套资格有未保存的修改，关闭后将丢失。继续吗？')) return;
-  $('#manchester-dialog').close();
-}
-function openManchesterDialog() {
-  if (!state.squad) return notify('阵容尚未加载，请刷新页面后重试。');
-  if (state.saving) return notify('正在保存阵容，请稍候。');
-  const list = $('#manchester-list');
-  list.replaceChildren();
-  $('#manchester-status').textContent = '';
-  try {
-    manchesterDialogVersion = localStorage.getItem(manchesterStorageKey);
-    manchesterEligibility = loadManchesterEligibility();
-  } catch (error) {
-    manchesterStorageAvailable = false;
-  }
-  for (const item of state.squad.slots.filter((entry) => entry.name)) {
-    const row = document.createElement('label');
-    row.className = 'manchester-row';
-    const name = document.createElement('span');
-    name.textContent = `${item.position} · ${item.name} · ${item.season || '未知赛季'}`;
-    const select = document.createElement('select');
-    select.dataset.playerId = item.player_id || '';
-    select.setAttribute('aria-label', `${name.textContent} 的曼联队套资格`);
-    for (const [value, text] of [['unknown', '未确认'], ['yes', '适用'], ['no', '不适用']]) select.add(new Option(text, value));
-    select.value = item.player_id && Object.hasOwn(manchesterEligibility, item.player_id) ? (manchesterEligibility[item.player_id] ? 'yes' : 'no') : 'unknown';
-    if (!item.player_id) { select.disabled = true; name.textContent += '（请先关联球员卡）'; }
-    row.append(name, select);
-    list.append(row);
-  }
-  if (!list.children.length) list.textContent = '首发还没有球员。';
-  manchesterDialogValues = Array.from(list.querySelectorAll('select')).map((select) => select.value);
-  if (!manchesterStorageAvailable) $('#manchester-status').textContent = '当前浏览器无法读取本机资格，无法保存设置。';
-  $('#manchester-dialog').showModal();
-}
-$('#manchester-open').addEventListener('click', openManchesterDialog);
-$('#manchester-close').addEventListener('click', closeManchesterDialog);
-$('#manchester-dialog').addEventListener('cancel', (event) => { event.preventDefault(); closeManchesterDialog(); });
-$('#manchester-all').addEventListener('click', () => {
-  $('#manchester-list').querySelectorAll('select:not(:disabled)').forEach((select) => { select.value = 'yes'; });
-  $('#manchester-status').textContent = '请核对后点击保存资格。';
-});
-$('#manchester-save').addEventListener('click', () => {
-  try {
-    if (!manchesterStorageAvailable) throw new Error('当前浏览器无法保存本机资格。');
-    if (localStorage.getItem(manchesterStorageKey) !== manchesterDialogVersion) throw new Error('资格已在其他页面更改，请关闭并重新打开后再保存。');
-    const next = { ...manchesterEligibility };
-    const seen = new Set();
-    for (const select of $('#manchester-list').querySelectorAll('select:not(:disabled)')) {
-      const id = select.dataset.playerId;
-      if (!/^[a-z0-9]{5,20}$/.test(id)) throw new Error('球员卡标识无效，请重新关联。');
-      if (seen.has(id)) throw new Error('首发存在重复球员卡，请先调整阵容。');
-      seen.add(id);
-      if (select.value === 'unknown') delete next[id];
-      else next[id] = select.value === 'yes';
-    }
-    localStorage.setItem(manchesterStorageKey, JSON.stringify(next));
-    manchesterEligibility = next;
-    $('#manchester-dialog').close();
-    renderPitch();
-    renderLinkedPlayer();
-    notify('曼联队套资格已保存在当前浏览器。');
-  } catch (error) { $('#manchester-status').textContent = error.message; }
-});
-$('#manchester-clear').addEventListener('click', () => {
-  if (!window.confirm('清除当前浏览器已确认的全部曼联队套资格？')) return;
-  try {
-    if (localStorage.getItem(manchesterStorageKey) !== manchesterDialogVersion) throw new Error('资格已在其他页面更改，请关闭并重新打开后再清除。');
-    localStorage.removeItem(manchesterStorageKey);
-    manchesterStorageAvailable = true;
-    manchesterEligibility = {};
-    $('#manchester-dialog').close();
-    renderPitch();
-    renderLinkedPlayer();
-    notify('当前浏览器的曼联队套资格已清除。');
-  } catch (error) { $('#manchester-status').textContent = error.message; }
-});
-window.addEventListener('storage', (event) => {
-  if ((event.key !== manchesterStorageKey && event.key !== null) || !state.squad) return;
-  manchesterEligibility = loadManchesterEligibility();
-  renderPitch();
-  renderLinkedPlayer();
-});
-
 window.addEventListener('storage', (event) => {
   if ((event.key !== salaryCapStorageKey && event.key !== null)) return;
   if (salaryCapIsDirty()) {
@@ -1114,11 +1045,43 @@ loadSalaryCap();
 
 const pickerPageSize = 8;
 let pickerPage = 1;
+function pickerPositionAbbreviation(position) {
+  const value = String(position || '').trim();
+  const abbreviations = {
+    '门将': 'GK', '守门员': 'GK', '后卫': 'DF', '中后卫': 'CB', '中卫': 'CB',
+    '左后卫': 'LB', '右后卫': 'RB', '左边后卫': 'LB', '右边后卫': 'RB',
+    '左翼卫': 'LWB', '右翼卫': 'RWB', '清道夫': 'SW',
+    '防守型中场': 'CDM', '后腰': 'CDM', '中场': 'CM', '中前卫': 'CM',
+    '攻击型中场': 'CAM', '前腰': 'CAM', '左中场': 'LM', '左前卫': 'LM', '右中场': 'RM', '右前卫': 'RM',
+    '左边锋': 'LW', '右边锋': 'RW', '中锋': 'ST', '影锋': 'CF', '前锋': 'FW',
+  };
+  return Object.prototype.hasOwnProperty.call(abbreviations, value) ? abbreviations[value] : (/^[a-z]{1,5}$/i.test(value) ? value.toUpperCase() : value);
+}
+function updatePickerPositions() {
+  const select = $('#player-picker-position');
+  const selected = select.value;
+  const positions = [...new Set(state.players.map((player) => typeof player.position === 'string' ? pickerPositionAbbreviation(player.position) : '').filter(Boolean))];
+  if (selected && !positions.includes(selected)) positions.push(selected);
+  const order = ['ST', 'LST', 'RST', 'CF', 'LF', 'RF', 'LW', 'RW', 'FW', 'CAM', 'LAM', 'RAM', 'CM', 'LCM', 'RCM', 'LM', 'RM', 'CDM', 'LDM', 'RDM', 'LWB', 'RWB', 'LB', 'RB', 'CB', 'LCB', 'RCB', 'SW', 'DF', 'GK'];
+  positions.sort((first, second) => {
+    const firstIndex = order.indexOf(first);
+    const secondIndex = order.indexOf(second);
+    return (firstIndex < 0 ? order.length : firstIndex) - (secondIndex < 0 ? order.length : secondIndex) || first.localeCompare(second, 'en');
+  });
+  select.replaceChildren(new Option('全部位置', ''), ...positions.map((position) => new Option(position, position)));
+  select.value = selected;
+}
 function openPlayerPicker() {
   if (!state.squad) return notify('阵容尚未加载，请刷新页面后重试。');
   if (state.saving) return notify('正在保存阵容，请稍候。');
   pickerPage = 1;
+  $('#player-picker-advanced').open = false;
   $('#player-picker-search').value = '';
+  $('#player-picker-season').value = '';
+  $('#player-picker-position').value = '';
+  $('#player-picker-salary-min').value = '';
+  $('#player-picker-salary-max').value = '';
+  updatePickerPositions();
   $('#player-picker-status').textContent = '';
   $('#player-picker-target').textContent = `选择球员并关联到 ${state.selected}；选择后立即保存，请核对强化等级。`;
   $('#player-picker').showModal();
@@ -1128,7 +1091,27 @@ function openPlayerPicker() {
 function renderPlayers() {
   if (!$('#player-picker').open) return;
   const query = $('#player-picker-search').value.trim().toLocaleLowerCase();
-  const filtered = state.players.filter((player) => [player.name, player.season, player.position, player.id].some((value) => String(value || '').toLocaleLowerCase().includes(query)));
+  const seasonQuery = $('#player-picker-season').value.trim().toLocaleLowerCase();
+  const position = $('#player-picker-position').value;
+  const salaryMinInput = $('#player-picker-salary-min');
+  const salaryMaxInput = $('#player-picker-salary-max');
+  const minimum = salaryMinInput.value === '' ? null : Number(salaryMinInput.value);
+  const maximum = salaryMaxInput.value === '' ? null : Number(salaryMaxInput.value);
+  const activeFilters = [Boolean(seasonQuery), Boolean(position), minimum !== null || salaryMinInput.validity.badInput, maximum !== null || salaryMaxInput.validity.badInput].filter(Boolean).length;
+  $('#player-picker-advanced-count').textContent = activeFilters ? `已启用 ${activeFilters} 项` : '';
+  const invalid = [salaryMinInput, salaryMaxInput].some((input) => input.validity.badInput || !input.validity.valid) || (minimum !== null && maximum !== null && minimum > maximum);
+  $('#player-picker-filter-error').textContent = invalid ? '工资须为 0–1000 的整数，且最低工资不能高于最高工资。' : '';
+  const filtered = state.players.filter((player) => {
+    if (invalid || ![player.name, player.id].some((value) => String(value || '').toLocaleLowerCase().includes(query))) return false;
+    const season = String(player.season || '').trim().toLocaleLowerCase();
+    if (seasonQuery && !season.includes(seasonQuery) && !(seasonSearchAliases.get(season) || '').includes(seasonQuery)) return false;
+    if (position && pickerPositionAbbreviation(player.position) !== position) return false;
+    if (minimum !== null || maximum !== null) {
+      if (!Number.isInteger(player.salary) || player.salary < 0 || player.salary > 1000) return false;
+      if ((minimum !== null && player.salary < minimum) || (maximum !== null && player.salary > maximum)) return false;
+    }
+    return true;
+  });
   const rating = (player) => Number.isInteger(player.ovr) && player.ovr >= 0 ? player.ovr : -1;
   filtered.sort((first, second) => rating(second) - rating(first) || String(first.id).localeCompare(String(second.id)));
   const totalPages = Math.max(1, Math.ceil(filtered.length / pickerPageSize));
@@ -1146,14 +1129,13 @@ function renderPlayers() {
     const row = document.createElement('article');
     row.className = 'player-row';
     const time = player.fetched_at ? new Date(player.fetched_at).toLocaleString('zh-CN') : '未知';
-    const stats = Object.entries(player.attributes || {}).slice(0, 6).map(([name, value]) => `${name} ${value}`).join(' · ');
     const source = /^[a-z0-9]{5,20}$/.test(player.id || '') ? `<a href="https://cn.fifaaddict.com/fo4db/pid${escapeHtml(player.id)}" target="_blank" rel="noopener noreferrer">查看来源 ↗</a>` : '来源未知';
-    row.innerHTML = `${playerPosition(player.position)}<div class="player-portrait-slot"></div><div class="player-information"><strong><span class="season-icon-slot"></span><button class="player-detail-link" type="button">${escapeHtml(player.name)}</button></strong><small>${escapeHtml(player.season || '未知赛季')}${player.club ? ' · ' + escapeHtml(player.club) : ''}</small><small>${escapeHtml(stats || '暂无主要能力摘要')}</small><small>获取于 ${escapeHtml(time)} · ${source}</small></div>${playerMetrics(player)}<div class="player-actions"><button type="button" class="link-player">选择</button><button type="button" class="refresh-player">刷新</button></div>`;
+    row.innerHTML = `${playerPosition(player.position)}<div class="player-portrait-slot"></div><div class="player-information"><strong><span class="season-icon-slot"></span><button class="player-detail-link" type="button">${escapeHtml(player.name)}</button></strong>${player.club ? `<small>${escapeHtml(player.club)}</small>` : ''}<small>获取于 ${escapeHtml(time)} · ${source}</small></div>${playerMetrics(player)}<div class="player-actions"><button type="button" class="link-player">选择</button><button type="button" class="refresh-player">刷新</button></div>`;
     row.querySelector('.player-detail-link').addEventListener('click', () => openPlayerDetail(player, true));
     row.querySelector('.link-player').setAttribute('aria-label', `选择 ${player.name} · ${player.season || '未知赛季'}`);
     row.querySelector('.refresh-player').setAttribute('aria-label', `刷新 ${player.name} · ${player.season || '未知赛季'}`);
     row.querySelector('.player-portrait-slot').append(playerPortrait(player, true));
-    row.querySelector('.season-icon-slot').replaceWith(seasonBadge(player.season));
+    row.querySelector('.season-icon-slot').replaceWith(seasonDisplay(player.season));
     row.querySelector('.link-player').addEventListener('click', async () => {
       if (state.saving) return;
       if (editorIsDirty() && !window.confirm('位置编辑有未保存的修改，关联后将丢失。继续吗？')) return;
@@ -1178,6 +1160,7 @@ function renderPlayers() {
 async function reloadPlayers() {
   const result = await api('/api/players');
   state.players = result.players;
+  if ($('#player-picker').open) updatePickerPositions();
   if (state.squad) renderPitch();
   renderPlayers();
   renderLinkedPlayer();
@@ -1213,10 +1196,10 @@ async function searchOnlinePlayers(query) {
     for (const player of result.players) {
       const row = document.createElement('article');
       row.className = 'player-row';
-      row.innerHTML = `${playerPosition(player.position)}<div class="player-portrait-slot"></div><div class="player-information"><strong><span class="season-icon-slot"></span><button class="player-detail-link" type="button">${escapeHtml(player.name)}</button></strong><small>赛季 ${escapeHtml(player.season || '未知')}</small></div>${playerMetrics(player)}<div class="player-actions"><button class="import-player" type="button">导入详情</button></div>`;
+      row.innerHTML = `${playerPosition(player.position)}<div class="player-portrait-slot"></div><div class="player-information"><strong><span class="season-icon-slot"></span><button class="player-detail-link" type="button">${escapeHtml(player.name)}</button></strong></div>${playerMetrics(player)}<div class="player-actions"><button class="import-player" type="button">导入详情</button></div>`;
       row.querySelector('.player-detail-link').addEventListener('click', () => openPlayerDetail(player, false));
       row.querySelector('.player-portrait-slot').append(playerPortrait(player, results.childElementCount < 8));
-      row.querySelector('.season-icon-slot').replaceWith(seasonBadge(player.season));
+      row.querySelector('.season-icon-slot').replaceWith(seasonDisplay(player.season));
       row.querySelector('.import-player').addEventListener('click', async (event) => {
         const importButton = event.currentTarget;
         importButton.disabled = true;
@@ -1766,7 +1749,7 @@ $('#reset-team-tactics').addEventListener('click', () => {
   renderTeamTactics();
 });
 window.addEventListener('beforeunload', (event) => {
-  if (state.squad && (state.saving || editorIsDirty() || teamTacticsIsDirty() || manchesterIsDirty() || salaryCapIsDirty())) {
+  if (state.squad && (state.saving || editorIsDirty() || teamTacticsIsDirty() || salaryCapIsDirty())) {
     event.preventDefault();
     event.returnValue = '';
   }
@@ -1776,7 +1759,9 @@ $('#player-form').addEventListener('submit', (event) => { event.preventDefault()
 $('#choose-player').addEventListener('click', openPlayerPicker);
 $('#player-picker-close').addEventListener('click', () => { if (!state.saving) $('#player-picker').close(); });
 $('#player-picker').addEventListener('cancel', (event) => { if (state.saving) event.preventDefault(); });
-$('#player-picker-search').addEventListener('input', () => { pickerPage = 1; renderPlayers(); });
+['#player-picker-search', '#player-picker-season', '#player-picker-position', '#player-picker-salary-min', '#player-picker-salary-max'].forEach((selector) => {
+  $(selector).addEventListener('input', () => { pickerPage = 1; renderPlayers(); });
+});
 $('#player-picker-prev').addEventListener('click', () => { pickerPage -= 1; renderPlayers(); });
 $('#player-picker-next').addEventListener('click', () => { pickerPage += 1; renderPlayers(); });
 const capture = { image: null, crop: null, start: null, generation: 0, stream: null, loading: false };

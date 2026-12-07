@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from app import agent, conversations, data_source, secrets, storage, sync, vision
+from app import agent, conversations, data_source, error_log, secrets, storage, sync, vision
 from app.analysis import conversation_changes, conversation_snapshot, summarize
 
 ROOT = Path(__file__).resolve().parent
@@ -96,6 +96,11 @@ def open_coach_window(host):
     threading.Thread(target=resize_coach_window, args=(token,), daemon=True).start()
 
 
+class LocalHTTPServer(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        error_log.record('request_error', reason='unexpected', exception=sys.exc_info()[1])
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
@@ -110,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def respond(self, status, payload):
+        if status >= 400:
+            error_log.record('request_error', status=status, route=self.path.partition('?')[0])
         body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -213,10 +220,11 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError('刷新结果缺少已缓存的位置总评。')
                     player = storage.save_player(player)
                     result = {'player': player, 'stale': False}
-                except ValueError:
+                except ValueError as exc:
                     player = storage.get_player(identifier)
                     if not player:
                         raise
+                    error_log.record('player_refresh', route='/api/player', reason='stale_cache', exception=exc)
                     result = {'player': player, 'stale': True, 'warning': '刷新失败，当前显示的是本地缓存，请核对抓取时间。'}
             elif path == '/api/squad':
                 result = storage.save_squad(body)
@@ -253,8 +261,10 @@ class Handler(BaseHTTPRequestHandler):
                         reply = agent.chat(summary, messages, mode, conversation_changes(previous, snapshot), usage_recorder=usage_recorder)
                     error = None
                 except ValueError as exc:
+                    error_log.record('chat_error', route='/api/conversation/chat', provider=mode, reason='handled', exception=exc)
                     reply, error = None, str(exc)
-                except Exception:
+                except Exception as exc:
+                    error_log.record('chat_error', route='/api/conversation/chat', provider=mode, reason='unexpected', exception=exc)
                     reply, error = None, '本地服务发生错误，请重试。'
                 conversation = conversations.finish(identifier, request_id, reply=reply, error=error)
                 if conversation is None:
@@ -271,18 +281,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, {'error': str(exc) or '请求数据无效。'})
         except (BrokenPipeError, ConnectionResetError):
             return
-        except Exception:
+        except Exception as exc:
+            error_log.record('request_error', route=self.path.partition('?')[0], reason='unexpected', exception=exc)
             return self.respond(500, {'error': '本地服务发生错误，请重试。'})
 
 
 if __name__ == '__main__':
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+        server = LocalHTTPServer(('127.0.0.1', PORT), Handler)
         print(f'FC Online 助手已启动：http://127.0.0.1:{PORT}', flush=True)
         print('按 Ctrl+C 停止服务。', flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
         print('\n服务已停止。')
     except OSError as exc:
+        error_log.record('startup_error', reason='unexpected', exception=exc)
         print(f'服务启动失败：{exc}', file=sys.stderr)
         sys.exit(1)
