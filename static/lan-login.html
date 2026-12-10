@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#101614">
+  <title>局域网访问 · 红魔战术室</title>
+  <link rel="stylesheet" href="/lan-login.css">
+  <script src="/lan-login.js" defer></script>
+</head>
+<body>
+  <main class="login-card">
+    <div class="login-eyebrow">LOCAL NETWORK ACCESS</div>
+    <h1>红魔战术室</h1>
+    <p class="login-intro">你正在通过局域网访问本机助手。输入电脑上设置的 6 位访问口令后，可以查看和修改阵容、使用战术对话。</p>
+    <form id="login-form" novalidate>
+      <label for="pin">访问口令</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" placeholder="6 位数字" required>
+      <button type="submit" id="login-submit">进入</button>
+    </form>
+    <p class="login-status" id="login-status" role="status" aria-live="polite"></p>
+    <p class="login-note">密钥设置、同步导入导出和截图识别只能在本机使用。此页面为明文 HTTP，口令可能被同一 Wi-Fi 下的设备嗅探，请仅在可信网络中使用。</p>
+  </main>
+</body>
+</html>

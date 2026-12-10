@@ -26,7 +26,7 @@ function savedModelMode() {
     return 'openai';
   }
 }
-const state = { squad: null, players: [], selected: 'ST', conversation: null, busy: false, recognizing: false, mode: savedModelMode(), config: null };
+const state = { squad: null, players: [], selected: 'ST', conversation: null, busy: false, recognizing: false, mode: savedModelMode(), config: null, session: null, lan: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const coordinates = { LW: [18, 20], ST: [50, 14], RW: [82, 20], LCM: [33, 39], RCM: [67, 39], CDM: [50, 55], LB: [13, 72], LCB: [35, 72], RCB: [65, 72], RB: [87, 72], GK: [50, 90] };
@@ -1531,7 +1531,22 @@ async function newConversation() {
   $('#chat-input').focus();
 }
 async function openCoach() {
+  if (state.session && state.session.local === false) {
+    openCoachInline();
+    return;
+  }
   await post('/api/coach-window', {});
+}
+function openCoachInline() {
+  document.body.classList.add('coach-inline');
+  $('#coach-dialog').hidden = false;
+  $('#coach-inline-close').hidden = false;
+  initializeCoach().catch((error) => notify(error.message));
+}
+function closeCoachInline() {
+  document.body.classList.remove('coach-inline');
+  $('#coach-dialog').hidden = true;
+  $('#coach-inline-close').hidden = true;
 }
 async function initializeCoach() {
   const list = await refreshConversationList();
@@ -1679,6 +1694,8 @@ $('#model-mode').addEventListener('change', async (event) => {
 });
 async function initialize() {
   try {
+    const session = await api('/api/session').catch(() => ({ local: true }));
+    applySession(session);
     state.squad = await api('/api/squad');
     await reloadPlayers();
     renderEditor();
@@ -1686,6 +1703,19 @@ async function initialize() {
     state.config = await api('/api/config');
     renderModel();
   } catch (error) { notify(error.message); }
+}
+function applySession(session) {
+  state.session = session;
+  const remote = session.local === false;
+  document.body.classList.toggle('lan-access', remote);
+  const badge = $('#lan-badge');
+  if (badge) badge.hidden = !remote;
+  if (remote) {
+    for (const identifier of ['settings-open', 'upload-open']) {
+      const node = document.getElementById(identifier);
+      if (node) node.hidden = true;
+    }
+  }
 }
 $('#save-slot').addEventListener('click', () => saveEditor().catch((error) => notify(error.message)));
 $('#clear-slot').addEventListener('click', async () => {
@@ -1970,6 +2000,8 @@ $('#recognize').addEventListener('click', async () => {
   finally { state.recognizing = false; button.disabled = false; $('#capture-screen').disabled = false; $('#image-input').disabled = false; button.textContent = '发送截图并识别 ↗'; renderModel(); }
 });
 for (const link of document.querySelectorAll('a[href="#coach"]')) link.addEventListener('click', (event) => { event.preventDefault(); openCoach().catch((error) => notify(error.message)); });
+$('#mobile-coach').addEventListener('click', () => openCoach().catch((error) => notify(error.message)));
+$('#coach-inline-close').addEventListener('click', closeCoachInline);
 $('#conversation-new').addEventListener('click', () => newConversation().catch((error) => notify(error.message)));
 $('#conversation-rename').addEventListener('click', async () => {
   if (!state.conversation || state.busy || chatChangingMode) return;
@@ -2024,6 +2056,7 @@ $('#chat-form').addEventListener('submit', (event) => { event.preventDefault(); 
 $('.prompt-chips').addEventListener('click', (event) => { const button = event.target.closest('button'); if (button) sendChat(button.dataset.prompt); });
 
 async function refreshSettings() {
+  await refreshLan().catch((error) => { $('#lan-status').textContent = error.message; });
   const [keys, config] = await Promise.all([api('/api/secrets'), api('/api/config')]);
   for (const provider of ['openai', 'deepseek']) {
     const info = keys[provider];
@@ -2042,6 +2075,47 @@ async function refreshSettings() {
     $('#sync-export').disabled = true;
   }
 }
+async function refreshLan() {
+  if (!state.session || state.session.local === false) return;
+  const info = await api('/api/lan');
+  state.lan = info;
+  const status = $('#lan-status');
+  if (info.enabled) {
+    status.textContent = info.pin_set ? `运行中：${info.address}` : `运行中：${info.address}（尚未设置口令，手机无法登录）`;
+  } else if (info.error) {
+    status.textContent = `未能启用：${info.error}`;
+  } else {
+    status.textContent = info.pin_set ? '未启用，口令已设置。' : '未启用，请先设置 6 位口令。';
+  }
+  const toggle = $('#lan-toggle');
+  toggle.textContent = info.enabled ? '停用' : '启用';
+  toggle.disabled = false;
+}
+$('#lan-pin-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const input = $('#lan-pin');
+  const button = event.target.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await post('/api/lan/pin', { pin: input.value.trim() });
+    input.value = '';
+    await refreshLan();
+    notify('访问口令已保存，已登录的手机需要重新输入。');
+  } catch (error) { notify(error.message); }
+  finally { button.disabled = false; }
+});
+$('#lan-toggle').addEventListener('click', async () => {
+  const button = $('#lan-toggle');
+  const enabled = state.lan?.enabled === true;
+  button.disabled = true;
+  try {
+    if (!enabled && !state.lan?.pin_set) throw new Error('请先设置 6 位访问口令。');
+    state.lan = await post('/api/lan', { action: enabled ? 'disable' : 'enable' });
+    await refreshLan();
+    notify(enabled ? '局域网访问已停用。' : `局域网访问已启用：${state.lan.address}。若手机无法打开，请检查 Windows 防火墙是否允许专用网络。`);
+  } catch (error) { notify(error.message); await refreshLan().catch(() => {}); }
+  finally { button.disabled = false; }
+});
 function renderSyncStatus(info) {
   const file = !info.exists ? '尚无同步文件' : info.file_changed ? '同步文件有尚未导入的变化' : '同步文件与上次同步一致';
   const data = !info.has_baseline ? '本机尚未建立同步基线' : info.data_changed ? '本机数据有未导出的变化' : '本机数据与上次同步一致';

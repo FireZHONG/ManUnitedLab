@@ -23,7 +23,7 @@
     </aside>
 
     <main class="main" id="overview">
-      <header class="topbar"><div class="breadcrumb">工作空间 <span>/</span> <strong>阵容总览</strong></div><div class="top-right"><span class="local-tag"><i></i> LOCAL WORKSPACE</span><button class="button ghost settings-open" id="settings-open" type="button">设置</button><span class="avatar">MU</span></div></header>
+      <header class="topbar"><div class="breadcrumb">工作空间 <span>/</span> <strong>阵容总览</strong></div><div class="top-right"><span class="lan-badge" id="lan-badge" hidden>局域网访问</span><span class="local-tag"><i></i> LOCAL WORKSPACE</span><button class="button ghost settings-open" id="settings-open" type="button">设置</button><span class="avatar">MU</span></div></header>
       <div class="page-content">
         <section class="welcome"><div><div class="eyebrow"><span></span> MATCHDAY WORKSPACE <b> / 01</b></div><h1>你的球队，你的<span>比赛方式。</span></h1><p>从阵容到战术，做更有依据的每一个决定。</p></div><div class="welcome-meta"><span>YOUR SQUAD</span><strong>THE REDS <em>↗</em></strong><small>BUILT FOR THE BEAUTIFUL GAME</small></div></section>
 
@@ -89,8 +89,13 @@
       </div>
     </main>
   </div>
+  <nav class="mobile-nav" aria-label="移动导航">
+    <a href="#overview" class="mobile-nav-link">阵容</a>
+    <a href="#library" class="mobile-nav-link">球员</a>
+    <button type="button" class="mobile-nav-link" id="mobile-coach">助手</button>
+  </nav>
   <main id="coach-dialog" aria-labelledby="coach-dialog-title" hidden>
-    <div class="coach-dialog-header"><div><div class="section-kicker">TACTICAL ASSISTANT</div><h2 id="coach-dialog-title">战术助手</h2><p>对话仅保存在本机，不随 Git 同步。</p></div></div>
+    <div class="coach-dialog-header"><div><div class="section-kicker">TACTICAL ASSISTANT</div><h2 id="coach-dialog-title">战术助手</h2><p>对话仅保存在本机，不随 Git 同步。</p></div><button class="close-button" id="coach-inline-close" type="button" aria-label="关闭战术助手" hidden>×</button></div>
     <div class="coach-layout"><aside class="conversation-sidebar"><div class="conversation-heading"><strong>对话记录</strong><button class="button ghost" id="conversation-new" type="button">＋ 新建</button></div><div id="conversation-list" aria-label="对话记录"></div><p class="conversation-note">记录保存在本机数据库，请勿输入密钥等敏感信息。</p></aside>
       <div class="coach-conversation"><div class="conversation-toolbar"><div><strong id="conversation-title">选择或新建对话</strong><span class="ai-indicator" id="model-status">检查配置中</span></div><div><button id="conversation-rename" type="button">重命名</button><button id="conversation-delete" type="button">删除</button></div></div>
         <div class="coach-model"><label class="model-select">模型来源<select id="model-mode"><option value="openai" selected>OpenAI</option><option value="deepseek">DeepSeek</option><option value="online">其他在线服务</option><option value="local">本地 Ollama</option></select></label><p class="model-hint" id="model-hint" aria-live="polite">正在检查模型配置…</p></div>
@@ -110,6 +115,7 @@
       <form class="key-form" data-provider="openai"><div class="key-heading"><strong>OpenAI</strong><span id="openai-key-status">检查中…</span></div><label>新增或替换密钥<input type="password" name="key" placeholder="输入 OpenAI API Key" autocomplete="off" maxlength="512" required></label><div class="settings-actions"><button class="button primary" type="submit">保存密钥</button><button class="button text-button key-delete" type="button">删除本机密钥</button></div></form>
       <form class="key-form" data-provider="deepseek"><div class="key-heading"><strong>DeepSeek</strong><span id="deepseek-key-status">检查中…</span></div><label>新增或替换密钥<input type="password" name="key" placeholder="输入 DeepSeek API Key" autocomplete="off" maxlength="512" required></label><div class="settings-actions"><button class="button primary" type="submit">保存密钥</button><button class="button text-button key-delete" type="button">删除本机密钥</button></div></form>
     </section>
+    <section class="settings-section"><h3>局域网访问</h3><p>同一 Wi-Fi 下的手机或平板输入 6 位口令后，可查看和修改阵容、使用战术对话。此页面为明文 HTTP，口令可能被同一网络的设备嗅探；密钥、同步和截图识别始终只在本机可用。</p><div class="lan-status" id="lan-status" role="status">检查中…</div><form class="lan-form" id="lan-pin-form"><label for="lan-pin">设置或修改 6 位访问口令<input id="lan-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" placeholder="6 位数字" required></label><div class="settings-actions"><button class="button primary" type="submit">保存口令</button><button class="button dark" id="lan-toggle" type="button">启用</button></div></form><p>启用后手机访问地址见上方；Windows 防火墙首次会询问，请允许专用网络。修改口令会让已登录的手机重新输入。</p></section>
     <section class="settings-section"><h3>Git 手动同步</h3><p>从 Git 拉取后导入；修改后导出，再自行检查、提交并推送。只同步阵容与已缓存球员，不包含密钥、截图或对话。仓库成员可查看数据及历史。</p><div class="sync-status" id="sync-status" role="status">检查同步状态中…</div><div class="settings-actions"><button class="button dark" id="sync-import" type="button">导入同步数据</button><button class="button ghost" id="sync-export" type="button">导出同步数据</button></div><p>导入会替换本机阵容与球员缓存。遇到 Git 冲突，请先解决冲突，再导入或导出。</p></section>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

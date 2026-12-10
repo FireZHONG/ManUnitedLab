@@ -2,22 +2,28 @@ import ctypes
 import json
 import mimetypes
 import os
+import socket
 import subprocess
 import sys
 import threading
 import time
 import uuid
 from ctypes import wintypes
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from app import agent, conversations, data_source, error_log, secrets, storage, sync, vision
+from app import agent, conversations, data_source, error_log, lan, secrets, storage, sync, vision
 from app.analysis import conversation_changes, conversation_snapshot, summarize
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / 'static'
 PORT = int(os.environ.get('FC_PORT', '8765'))
+LAN = {'server': None, 'address': None, 'error': None}
+LAN_LOCK = threading.Lock()
+PAGE_CSP = "default-src 'self'; img-src 'self' data: https://s1.fifaaddict.com https://fifaaddict.com; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+LOGIN_CSP = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
 
 
 def resize_coach_window(token):
@@ -97,24 +103,112 @@ def open_coach_window(host):
 
 
 class LocalHTTPServer(ThreadingHTTPServer):
+    lan_mode = False
+
     def handle_error(self, request, client_address):
         error_log.record('request_error', reason='unexpected', exception=sys.exc_info()[1])
+
+
+class LanHTTPServer(LocalHTTPServer):
+    lan_mode = True
+
+
+def lan_status():
+    address = LAN['address']
+    return {'enabled': LAN['server'] is not None,
+            'address': f'http://{address}:{PORT}' if address else None,
+            'pin_set': lan.pin_set(),
+            'error': LAN['error']}
+
+
+def start_lan():
+    with LAN_LOCK:
+        if LAN['server'] is not None:
+            return lan_status()
+        address = lan.default_ip()
+        if not address:
+            raise ValueError('未找到可用的局域网 IPv4 地址，请检查网络连接或设置 FC_LAN_IP。')
+        try:
+            server = LanHTTPServer((address, PORT), Handler)
+        except OSError as exc:
+            error_log.record('startup_error', reason='unexpected', exception=exc)
+            LAN['error'] = '无法在局域网地址启动服务，端口可能被占用或被防火墙拦截。'
+            raise ValueError(LAN['error']) from exc
+        LAN['address'] = address
+        LAN['error'] = None
+        LAN['server'] = server
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        storage.set_setting('lan_enabled', '1')
+        return lan_status()
+
+
+def stop_lan(persist=True):
+    with LAN_LOCK:
+        server = LAN['server']
+        LAN['server'] = None
+        LAN['address'] = None
+        if persist:
+            storage.set_setting('lan_enabled', '0')
+        lan.SESSIONS.clear()
+    if server is not None:
+        server.shutdown()
+        server.server_close()
 
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def host_names(self):
+        names = {f'localhost:{PORT}', f'127.0.0.1:{PORT}'}
+        if not self.server.lan_mode:
+            return names
+        if LAN['address']:
+            names.add(f"{LAN['address']}:{PORT}")
+        hostname = socket.gethostname().strip().lower()
+        if hostname:
+            names.add(f'{hostname}:{PORT}')
+        return names
+
     def allowed(self):
         host = self.headers.get('Host', '').lower()
-        if host not in (f'localhost:{PORT}', f'127.0.0.1:{PORT}'):
+        names = self.host_names()
+        if host not in names:
             return False
         origin = self.headers.get('Origin')
-        if origin and origin not in (f'http://localhost:{PORT}', f'http://127.0.0.1:{PORT}'):
+        if origin and origin not in {f'http://{name}' for name in names}:
             return False
         return True
 
-    def respond(self, status, payload):
+    def cookie_value(self, name):
+        raw = self.headers.get('Cookie')
+        if not raw:
+            return ''
+        try:
+            jar = SimpleCookie(raw)
+        except ValueError:
+            return ''
+        morsel = jar.get(name)
+        return morsel.value if morsel else ''
+
+    def authorized(self):
+        if not self.server.lan_mode:
+            return True
+        if urlparse(self.path).path in lan.PUBLIC_PATHS:
+            return True
+        return lan.SESSIONS.valid(self.cookie_value(lan.COOKIE_NAME), self.client_address[0])
+
+    def route_blocked(self):
+        return self.server.lan_mode and urlparse(self.path).path in lan.LAN_LOCAL_ONLY
+
+    def redirect(self, location):
+        self.send_response(303)
+        self.send_header('Location', location)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    def respond(self, status, payload, headers=None):
         if status >= 400:
             error_log.record('request_error', status=status, route=self.path.partition('?')[0])
         body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
@@ -123,6 +217,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        for header, value in (headers or {}).items():
+            self.send_header(header, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -130,6 +226,16 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.respond(403, {'error': '访问来源无效。'})
         parsed = urlparse(self.path)
+        if not self.authorized():
+            if parsed.path == '/':
+                return self.redirect('/lan-login.html')
+            return self.respond(401, {'error': '请先输入本机 6 位访问口令。'})
+        if self.route_blocked():
+            return self.respond(403, {'error': '此功能仅限本机使用。'})
+        if parsed.path == '/api/session':
+            return self.respond(200, {'local': not self.server.lan_mode, 'lan': self.server.lan_mode})
+        if parsed.path == '/api/lan':
+            return self.respond(200, lan_status())
         if parsed.path == '/api/squad':
             return self.respond(200, storage.get_squad())
         if parsed.path == '/api/players':
@@ -163,23 +269,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, sync.status())
             except ValueError as exc:
                 return self.respond(400, {'error': str(exc)})
-        files = {'/': 'index.html', '/app.js': 'app.js', '/styles.css': 'styles.css'}
+        files = {'/': ('index.html', PAGE_CSP), '/app.js': ('app.js', PAGE_CSP), '/styles.css': ('styles.css', PAGE_CSP),
+                 '/lan-login.html': ('lan-login.html', LOGIN_CSP), '/lan-login.css': ('lan-login.css', LOGIN_CSP),
+                 '/lan-login.js': ('lan-login.js', LOGIN_CSP)}
         if parsed.path not in files:
             return self.respond(404, {'error': '页面不存在。'})
-        file = STATIC / files[parsed.path]
+        name, csp = files[parsed.path]
+        file = STATIC / name
         content = file.read_bytes()
         self.send_response(200)
         self.send_header('Content-Type', (mimetypes.guess_type(file.name)[0] or 'text/plain') + '; charset=utf-8')
         self.send_header('Content-Length', str(len(content)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https://s1.fifaaddict.com https://fifaaddict.com; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header('Content-Security-Policy', csp)
         self.end_headers()
         self.wfile.write(content)
 
     def do_POST(self):
         if not self.allowed():
             return self.respond(403, {'error': '访问来源无效。'})
+        if not self.authorized():
+            return self.respond(401, {'error': '请先输入本机 6 位访问口令。'})
+        if self.route_blocked():
+            return self.respond(403, {'error': '此功能仅限本机使用。'})
         if not self.headers.get('Content-Type', '').lower().startswith('application/json'):
             return self.respond(415, {'error': '请求格式无效。'})
         try:
@@ -190,10 +303,43 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError('请求格式无效。')
             path = urlparse(self.path).path
-            if path in ('/api/coach-window', '/api/secrets', '/api/sync/export', '/api/sync/import', '/api/conversation/create', '/api/conversation/rename', '/api/conversation/delete', '/api/conversation/reset', '/api/conversation/stop', '/api/conversation/chat'):
+            if path in ('/api/coach-window', '/api/secrets', '/api/sync/export', '/api/sync/import', '/api/conversation/create', '/api/conversation/rename', '/api/conversation/delete', '/api/conversation/reset', '/api/conversation/stop', '/api/conversation/chat', '/api/lan/login', '/api/lan/logout', '/api/lan/pin'):
                 if self.headers.get('Origin') != 'http://' + self.headers.get('Host', '').lower():
                     return self.respond(403, {'error': '此操作需要本机同源页面。'})
-            if path == '/api/coach-window':
+            if path == '/api/lan/login':
+                client = self.client_address[0]
+                ready, retry = lan.LIMITER.check(client)
+                if not ready:
+                    return self.respond(429, {'error': f'尝试次数过多，请在 {retry} 秒后重试。'}, {'Retry-After': str(retry)})
+                pin = body.get('pin')
+                if not isinstance(pin, str) or not lan.PIN_PATTERN.fullmatch(pin):
+                    lan.LIMITER.fail(client)
+                    return self.respond(400, {'error': '请输入 6 位数字访问口令。'})
+                if not lan.verify_pin(pin):
+                    lan.LIMITER.fail(client)
+                    return self.respond(401, {'error': '访问口令不正确。'})
+                lan.LIMITER.clear(client)
+                token = lan.SESSIONS.create(client)
+                cookie = f'{lan.COOKIE_NAME}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={lan.SESSION_IDLE}'
+                return self.respond(200, {'ok': True}, {'Set-Cookie': cookie})
+            if path == '/api/lan/logout':
+                lan.SESSIONS.drop(self.cookie_value(lan.COOKIE_NAME))
+                cookie = f'{lan.COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'
+                return self.respond(200, {'ok': True}, {'Set-Cookie': cookie})
+            if path == '/api/lan':
+                if body.get('action') == 'enable':
+                    if not lan.pin_set():
+                        raise ValueError('请先设置 6 位访问口令。')
+                    result = start_lan()
+                elif body.get('action') == 'disable':
+                    stop_lan()
+                    result = lan_status()
+                else:
+                    raise ValueError('无效的局域网操作。')
+            elif path == '/api/lan/pin':
+                lan.set_pin(body.get('pin'))
+                result = lan_status()
+            elif path == '/api/coach-window':
                 open_coach_window(self.headers.get('Host', '').lower())
                 result = {'ok': True}
             elif path == '/api/secrets':
@@ -290,6 +436,13 @@ if __name__ == '__main__':
     try:
         server = LocalHTTPServer(('127.0.0.1', PORT), Handler)
         print(f'FC Online 助手已启动：http://127.0.0.1:{PORT}', flush=True)
+        if storage.get_setting('lan_enabled') == '1' and lan.pin_set():
+            try:
+                status = start_lan()
+                print(f"局域网访问已恢复：{status['address']}", flush=True)
+            except ValueError as exc:
+                LAN['error'] = str(exc)
+                print(f'局域网访问未能启动：{exc}', flush=True)
         print('按 Ctrl+C 停止服务。', flush=True)
         server.serve_forever()
     except KeyboardInterrupt:
@@ -298,3 +451,9 @@ if __name__ == '__main__':
         error_log.record('startup_error', reason='unexpected', exception=exc)
         print(f'服务启动失败：{exc}', file=sys.stderr)
         sys.exit(1)
+    finally:
+        if LAN['server'] is not None:
+            try:
+                stop_lan(persist=False)
+            except OSError:
+                pass

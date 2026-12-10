@@ -100,6 +100,21 @@ def with_substitutes(squad):
     return squad
 
 
+def get_setting(key):
+    if not isinstance(key, str) or not key:
+        raise ValueError('设置项无效。')
+    with connect() as connection:
+        row = connection.execute('SELECT value FROM settings WHERE key = ?', (key,)).fetchone()
+    return row[0] if row else None
+
+
+def set_setting(key, value):
+    if not isinstance(key, str) or not key or not isinstance(value, str):
+        raise ValueError('设置项无效。')
+    with connect() as connection:
+        connection.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', (key, value))
+
+
 def get_squad():
     with connect() as connection:
         row = connection.execute('SELECT value FROM settings WHERE key = ?', ('squad',)).fetchone()
